@@ -10,7 +10,6 @@ func main() {
 
 	for !rl.WindowShouldClose() {
 		rl.BeginDrawing()
-
 		rl.ClearBackground(rl.SkyBlue)
 		rl.EndDrawing()
 	}
