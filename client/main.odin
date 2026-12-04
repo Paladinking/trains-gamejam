@@ -2,17 +2,23 @@ package main
 
 import rl "vendor:raylib"
 
-draw_game :: proc() {
-    rl.BeginDrawing()
-    rl.ClearBackground({178, 167, 149, 255})
-    rl.EndDrawing()
+@(export)
+main_start :: proc "c" () {
+    rl.InitWindow(1280, 720, "Game")
 }
 
-main :: proc() {
-    rl.InitWindow(1280, 720, "Test")
-    defer rl.CloseWindow()
-
-    for !rl.WindowShouldClose() {
-        draw_game()
+@(export)
+main_update :: proc "c" () -> bool {
+    rl.BeginDrawing()
+    rl.ClearBackground(rl.RED)
+    rl.EndDrawing()
+    when ODIN_OS != .JS {
+        if rl.WindowShouldClose() do return false
     }
+    return true
+}
+
+@(export)
+main_end :: proc "c" () {
+    rl.CloseWindow()
 }

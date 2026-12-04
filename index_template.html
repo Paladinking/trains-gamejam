@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Game</title>
+    <style>
+        body { margin: 0; background: #000; }
+        canvas { display: block; width: 100vw; height: 100vh; }
+    </style>
+</head>
+<body>
+    <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+
+    <script src="odin.js"></script>
+    <script>
+        var odinMemoryInterface = new odin.WasmMemoryInterface();
+        odinMemoryInterface.setIntSize(4);
+        var odinImports = odin.setupDefaultImports(odinMemoryInterface);
+
+        var Module = {
+            canvas: document.getElementById("canvas"),
+            print: (...args) => console.log(args.join(" ")),
+            printErr: (...args) => console.error(args.join(" ")),
+
+            // Merge odin.js imports (odin_env etc.) with Emscripten's
+            instantiateWasm: (imports, successCallback) => {
+                const merged = { ...odinImports, ...imports };
+                return WebAssembly.instantiateStreaming(fetch("index.wasm"), merged)
+                    .then((output) => {
+                        const e = output.instance.exports;
+                        odinMemoryInterface.setExports(e);
+                        odinMemoryInterface.setMemory(e.memory);
+                        return successCallback(output.instance);
+                    });
+            },
+
+            // Drive the game once Emscripten is ready
+            onRuntimeInitialized: () => {
+                const e = wasmExports;
+                e._start();        // Odin runtime init
+                e.main_start();    // your init
+
+                function frame() {
+                    if (!e.main_update()) {
+                        e.main_end();
+                        e._end();
+                        return;
+                    }
+                    requestAnimationFrame(frame);
+                }
+                requestAnimationFrame(frame);
+            },
+        };
+    </script>
+    {{{ SCRIPT }}}
+</body>
+</html>
