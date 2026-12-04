@@ -7,15 +7,15 @@ import (
 )
 
 type Lobby struct {
-	id      uuid.UUID
-	name    string
-	players []string
+	Id      uuid.UUID
+	Name    string
+	Players []string
 }
 
 var lobbies = map[uuid.UUID]*Lobby{}
 
 func GetLobbies() []*Lobby {
-	lobbyList := make([]*Lobby, len(lobbies))
+	lobbyList := make([]*Lobby, 0, len(lobbies))
 	for _, lobby := range lobbies {
 		lobbyList = append(lobbyList, lobby)
 	}
@@ -28,11 +28,11 @@ func CreateNamedLobby() *Lobby {
 
 func CreateLobby(name string) *Lobby {
 	lobby := &Lobby{
-		id:      uuid.New(),
-		name:    name,
-		players: []string{},
+		Id:      uuid.New(),
+		Name:    name,
+		Players: []string{},
 	}
-	lobbies[lobby.id] = lobby
+	lobbies[lobby.Id] = lobby
 
 	return lobby
 }
