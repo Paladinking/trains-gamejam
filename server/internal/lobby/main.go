@@ -3,31 +3,26 @@ package lobby
 import (
 	"trains-server/internal/utils"
 
+	"github.com/Paladinking/trains-gamejam/common/models"
 	"github.com/google/uuid"
 )
 
-type Lobby struct {
-	Id      uuid.UUID
-	Name    string
-	Players []string
-}
+var lobbies = map[uuid.UUID]*models.Lobby{}
 
-var lobbies = map[uuid.UUID]*Lobby{}
-
-func GetLobbies() []*Lobby {
-	lobbyList := make([]*Lobby, 0, len(lobbies))
+func GetLobbies() []*models.Lobby {
+	lobbyList := make([]*models.Lobby, 0, len(lobbies))
 	for _, lobby := range lobbies {
 		lobbyList = append(lobbyList, lobby)
 	}
 	return lobbyList
 }
 
-func CreateNamedLobby() *Lobby {
+func CreateNamedLobby() *models.Lobby {
 	return CreateLobby(utils.GenerateName())
 }
 
-func CreateLobby(name string) *Lobby {
-	lobby := &Lobby{
+func CreateLobby(name string) *models.Lobby {
+	lobby := &models.Lobby{
 		Id:      uuid.New(),
 		Name:    name,
 		Players: []string{},
