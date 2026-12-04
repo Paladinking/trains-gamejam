@@ -17,6 +17,14 @@ func GetLobbies() []*models.Lobby {
 	return lobbyList
 }
 
+func GetLobbyViews() []*models.LobbyView {
+	lobbyList := make([]*models.LobbyView, 0, len(lobbies))
+	for _, lobby := range lobbies {
+		lobbyList = append(lobbyList, lobby.GetView())
+	}
+	return lobbyList
+}
+
 func CreateNamedLobby() *models.Lobby {
 	return CreateLobby(utils.GenerateName())
 }

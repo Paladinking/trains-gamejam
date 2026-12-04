@@ -14,7 +14,7 @@ func RegisterEndpoints() {
 }
 
 func getLobbies(w http.ResponseWriter, r *http.Request) {
-	lobbies, err := json.Marshal(lobby.GetLobbies())
+	lobbies, err := json.Marshal(lobby.GetLobbyViews())
 	if err != nil {
 		http.Error(w, "Failed to marshal lobbies", http.StatusInternalServerError)
 		return

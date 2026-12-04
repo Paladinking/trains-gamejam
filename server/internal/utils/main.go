@@ -1,6 +1,9 @@
 package utils
 
-import "math/rand"
+import (
+	"fmt"
+	"math/rand"
+)
 
 var adjectiveList = []string{
 	"fretful",
@@ -41,5 +44,5 @@ var nounList = []string{
 }
 
 func GenerateName() string {
-	return adjectiveList[rand.Intn(len(adjectiveList))] + nounList[rand.Intn(len(nounList))]
+	return fmt.Sprintf("%s_%s", adjectiveList[rand.Intn(len(adjectiveList))], nounList[rand.Intn(len(nounList))])
 }
