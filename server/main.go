@@ -2,14 +2,14 @@ package main
 
 import (
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 )
 
 func main() {
 	registerEndpoints()
 
-	log.Fatal(http.ListenAndServe(":1337", nil))
+	slog.Error(fmt.Sprintf("error: %v", http.ListenAndServe(":1337", nil)))
 }
 
 func registerEndpoints() {
