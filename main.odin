@@ -1,13 +1,6 @@
 package main
 
-import "base:runtime"
 import rl "vendor:raylib"
-import "core:fmt"
-import "core:math"
-import "core:strings"
-
-
-
 
 draw_game :: proc() {
     rl.BeginDrawing()
@@ -16,14 +9,10 @@ draw_game :: proc() {
 }
 
 main :: proc() {
-    // Init
     rl.InitWindow(1280, 720, "Test")
+    defer rl.CloseWindow()
 
     for !rl.WindowShouldClose() {
-
         draw_game()
     }
-
-    // Deinit
-    rl.CloseWindow()
 }
