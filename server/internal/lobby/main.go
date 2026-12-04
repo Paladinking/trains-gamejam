@@ -22,13 +22,11 @@ func GetLobbies() []*Lobby {
 	return lobbyList
 }
 
-func CreateLobby(input ...string) *Lobby {
-	name := utils.GenerateName()
+func CreateNamedLobby() *Lobby {
+	return CreateLobby(utils.GenerateName())
+}
 
-	if len(input) > 0 {
-		name = input[0]
-	}
-
+func CreateLobby(name string) *Lobby {
 	lobby := &Lobby{
 		id:      uuid.New(),
 		name:    name,
