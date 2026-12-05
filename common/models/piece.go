@@ -79,3 +79,28 @@ func (self *Piece) CanConnect(other *Piece, shared_side Direction) bool {
 	return self_side.IsFemale != other_side.IsFemale &&
 		self_side.IsConnected == other_side.IsConnected
 }
+
+func (self *Piece) RandomConnected(moving Direction) Direction {
+	var from = opposite_direction[moving]
+	var count = 0
+	for dir, c := range self.Connections {
+		if c.IsConnected && dir != from {
+			count += 1
+		}
+	}
+	if count == 0 {
+		panic("Piece has no connections")
+	}
+	var r = rand.Intn(count)
+	count = 0
+	for dir, c := range self.Connections {
+		if !c.IsConnected || dir == from {
+			continue
+		}
+		if count == r {
+			return dir
+		}
+		count += 1
+	}
+	panic("Unreachable")
+}

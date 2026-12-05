@@ -10,7 +10,39 @@ type Vec2 struct {
 	Y uint32 `json:"y"`
 }
 
-func (self *Vec2) InDirection(dir Direction) (Vec2, error) {
+func PosToDir(p1, p2 Vec2) Direction {
+	var dx = int32(p1.X) - int32(p2.X)
+	var dy = int32(p1.Y) - int32(p2.Y)
+	if dx > 0 {
+		return WEST
+	}
+	if dx < 0 {
+		return EAST
+	}
+	if dy > 0 {
+		return NORTH
+	}
+	if dy < 0 {
+		return SOUTH
+	}
+	panic("Positions are equal")
+}
+
+func (self *Vec2) MoveDirection(dir Direction) Vec2 {
+	switch dir {
+	case NORTH:
+		return Vec2{ X: self.X, Y: self.Y - 1 }
+	case SOUTH:
+		return Vec2{ X: self.X, Y: self.Y + 1 }
+	case WEST:
+		return Vec2{ X: self.X - 1, Y: self.Y }
+	case EAST:
+		return Vec2{ X: self.X + 1, Y: self.Y }
+	}
+	return Vec2{self.X, self.Y}
+}
+
+func (self *Vec2) MoveDirectionSafe(dir Direction) (Vec2, error) {
 	switch dir {
 	case NORTH:
 		if self.Y == 0 { return Vec2{}, fmt.Errorf("Out of bounds") }
@@ -77,7 +109,7 @@ func (self *World) CanPlacePieceAt(piece *Piece, pos Vec2) bool {
 // The placement of the piece in this position doesn't cause a collision 
 // in this direction relative to it
 func (self *World) checkCollisionInDir(piece *Piece, pos Vec2, dir Direction) bool {
-	var vec, err = pos.InDirection(dir)
+	var vec, err = pos.MoveDirectionSafe(dir)
 	if err != nil { return false }
 	var found_piece = self.GetAt(vec)
 	if found_piece == nil { return true }
@@ -85,7 +117,7 @@ func (self *World) checkCollisionInDir(piece *Piece, pos Vec2, dir Direction) bo
 }
 
 func (self *World) hasPieceInDir(pos Vec2, dir Direction) bool {
-	var vec, err = pos.InDirection(dir)
+	var vec, err = pos.MoveDirectionSafe(dir)
 	if err != nil { return false }
 	return self.GetAt(vec) != nil
 }
