@@ -17,6 +17,8 @@ var opposite_direction = map[Direction]Direction {
 	WEST: WEST,
 }
 
+var AllDirections = []Direction { NORTH, EAST, SOUTH, WEST, }
+
 // The type of connection on the side of the puzzle
 type SideType struct {
 	// if true, the connecto is female type; otherwise, male
