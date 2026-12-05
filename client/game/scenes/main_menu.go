@@ -16,6 +16,9 @@ func NewMainMenu(parent *game.Game) *MainMenu {
 }
 
 func (self *MainMenu) Update() {
+	if (rl.IsMouseButtonPressed(rl.MouseButtonLeft)) {
+		self.game.AddScene(NewGameScene(self.game))
+	}
 }
 
 func (self *MainMenu) Draw() {

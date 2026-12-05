@@ -1,5 +1,7 @@
 package models
 
+import "math/rand"
+
 type Direction uint8
 
 const (
@@ -10,14 +12,14 @@ const (
 )
 
 // used to check if two pieces can connect
-var opposite_direction = map[Direction]Direction {
+var opposite_direction = map[Direction]Direction{
 	NORTH: SOUTH,
 	SOUTH: NORTH,
-	EAST: WEST,
-	WEST: WEST,
+	EAST:  WEST,
+	WEST:  EAST,
 }
 
-var AllDirections = []Direction { NORTH, EAST, SOUTH, WEST, }
+var AllDirections = []Direction{NORTH, EAST, SOUTH, WEST}
 
 // The type of connection on the side of the puzzle
 type SideType struct {
@@ -31,6 +33,7 @@ type SideType struct {
 	// also should probably make textures procedural, like
 	// we can draw to the texture and the shape is known
 }
+
 // TODO: maybe move this to the flag array? It's 2026 who tf cares
 
 // The piece that can be placed in the world
@@ -39,17 +42,33 @@ type Piece struct {
 }
 
 func NewPiece(n, e, s, w SideType) *Piece {
-	return &Piece {
+	return &Piece{
 		Connections: map[Direction]SideType{
 			NORTH: n,
-			EAST: e,
+			EAST:  e,
 			SOUTH: s,
-			WEST: w,
+			WEST:  w,
 		},
 	}
 }
 
-// Checks if the other piece can connect. The shared side is from a 
+func RandomPiece() *Piece {
+	var r = rand.Intn(16)
+	
+	var north = (r & 1) != 0
+	var east = (r & 2) != 0
+	var south = (r & 4) != 0
+	var west = (r & 8) != 0
+
+	return NewPiece(
+		SideType{IsFemale: north, IsConnected: false},
+		SideType{IsFemale: east, IsConnected: false},
+		SideType{IsFemale: south, IsConnected: false},
+		SideType{IsFemale: west, IsConnected: false},
+	)
+}
+
+// Checks if the other piece can connect. The shared side is from a
 // perspective of the title the function is invoked onto
 func (self *Piece) CanConnect(other *Piece, shared_side Direction) bool {
 	// TODO: check validity
