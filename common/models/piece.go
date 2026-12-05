@@ -41,6 +41,7 @@ type SideType struct {
 
 // The piece that can be placed in the world
 type Piece struct {
+	Owner string `json:"owner"`
 	Connections map[Direction]SideType `json:"connections"`
 }
 

@@ -25,3 +25,7 @@ func NewPlaceRequest(location Vec2, piece *Piece) *PlaceEvent {
 		Type: *piece,
 	}
 }
+
+type WorldStateSnippet struct {
+	PlacedTiles *World `json:"placed_tiles"`
+}
