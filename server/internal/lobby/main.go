@@ -39,3 +39,12 @@ func CreateLobby(name string) *models.Lobby {
 
 	return lobby
 }
+
+func GetLobby(id string) *models.Lobby {
+	for _, lobby := range lobbies {
+		if lobby.Id.String() == id {
+			return lobby
+		}
+	}
+	return nil
+}

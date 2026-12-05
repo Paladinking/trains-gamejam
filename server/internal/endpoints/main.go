@@ -7,10 +7,12 @@ import (
 	"trains-server/internal/lobby"
 )
 
+const currentDomain = "localhost:1337"
+
 func RegisterEndpoints() {
 	http.HandleFunc("GET /lobbies", getLobbies)
 	http.HandleFunc("GET /lobbies/new", createLobby)
-	http.HandleFunc("GET /lobbies/join/{id}", helloWorld)
+	http.HandleFunc("GET /lobbies/join/{id}", joinLobby)
 }
 
 func getLobbies(w http.ResponseWriter, r *http.Request) {
@@ -27,6 +29,13 @@ func createLobby(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "\"ws_url\": \"%s\"", lobby.Id.String())
 }
 
-func helloWorld(w http.ResponseWriter, r *http.Request) {
-	fmt.Fprintf(w, "Hello World")
+func joinLobby(w http.ResponseWriter, r *http.Request) {
+	lobbyId := r.URL.Query().Get("id")
+
+	if lobby.GetLobby(lobbyId) == nil {
+		http.Error(w, "Lobby not found", http.StatusNotFound)
+		return
+	} else {
+		fmt.Fprintf(w, "\"ws_url\": \"ws://%s/lobbies/join/%s\"", currentDomain, lobbyId)
+	}
 }
