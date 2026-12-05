@@ -82,6 +82,10 @@ func (self* GameScene) getClickedPiece() clickedPiece {
 }
 
 func (self *GameScene) Update() {
+	if self.conn.Connection == nil {
+		self.game.PopScene()
+	}
+
 	if (!rl.IsMouseButtonDown(rl.MouseButtonLeft) && self.dragged_piece != nil) {
 		var dragged_piece = self.dragged_piece
 		self.dragged_piece = nil
