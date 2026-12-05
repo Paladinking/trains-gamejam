@@ -2,7 +2,6 @@ package lobby
 
 import (
 	"sync"
-	"time"
 	"trains-server/internal/utils"
 
 	"github.com/Paladinking/trains-gamejam/common/models"
@@ -52,10 +51,10 @@ func CreateLobby(name string) *Lobby {
 		// }
 	// }()
 
-	go func() {
-		time.Sleep(3 * time.Second)
-		lobby.End()
-	}()
+	// go func() {
+		// time.Sleep(3 * time.Second)
+		// lobby.End()
+	// }()
 
 	return lobby
 }

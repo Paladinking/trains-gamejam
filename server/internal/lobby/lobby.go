@@ -53,6 +53,23 @@ func (self *UserConnection) add_listener(ctx context.Context, EventConsumer Even
 	}()
 }
 
+func (self *UserConnection) send_world_state(world *models.World) error {
+	var data = models.WorldStateSnippet {
+		PlacedTiles: world,
+	}
+
+	var serialized, err = json.Marshal(data)
+	if err != nil {
+		return err
+	}
+
+	if err := self.Connection.Write(context.Background(), websocket.MessageText, serialized); err != nil {
+		return err
+	}
+
+	return nil
+}
+
 type Lobby struct {
 	Id      uuid.UUID
 	Name    string
@@ -115,6 +132,7 @@ func (self *Lobby) AddPlayer(conn *websocket.Conn) {
 		slog.String("player", username))
 
 	self.Players[username] = connection
+	connection.send_world_state(self.World)
 	self.StreamEvent(models.NewConnectEvent(username))
 }
 
@@ -128,8 +146,7 @@ func (self *Lobby) End() {
 }
 
 func (self *Lobby) HandlePlaceRequest(sender string, req *models.PlaceEvent) {
-	// TODO: add piece ownership
-
+	req.Type.Owner = sender;
 	if err := self.World.PlaceAt(&req.Type, req.Location); err != nil {
 		slog.Error("Failed to place the the tile",
 			slog.String("error", err.Error()))
