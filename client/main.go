@@ -8,7 +8,7 @@ import (
 
 func main() {
 	rl.SetConfigFlags(rl.FlagMsaa4xHint)
-	rl.InitWindow(800, 600, "trains")
+	rl.InitWindow(800, 800, "trains")
 
 	var game = game.NewGame(&game.GameState {
 	})
@@ -17,7 +17,6 @@ func main() {
 
 	for !rl.WindowShouldClose() {
 		game.Update()
-		rl.BeginDrawing()
 		rl.ClearBackground(rl.SkyBlue)
 		game.Draw()
 		rl.EndDrawing()
