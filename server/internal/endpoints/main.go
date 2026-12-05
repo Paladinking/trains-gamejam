@@ -13,6 +13,16 @@ import (
 
 const currentDomain = "localhost:1337"
 
+type LobbyConnection struct {
+	Websocket_url string `json:"ws_url"`
+}
+
+func getLobbyConnection(lobbyId string) *LobbyConnection {
+	return &LobbyConnection{
+		Websocket_url: fmt.Sprintf("ws://%s/lobbies/join/%s", currentDomain, lobbyId),
+	}
+}
+
 func RegisterEndpoints() {
 	http.HandleFunc("GET /lobbies", getLobbies)
 	http.HandleFunc("GET /lobbies/new", createLobby)
@@ -30,7 +40,12 @@ func getLobbies(w http.ResponseWriter, r *http.Request) {
 
 func createLobby(w http.ResponseWriter, r *http.Request) {
 	lobby := lobby.CreateNamedLobby()
-	fmt.Fprintf(w, "\"ws_url\": \"ws://%s/lobbies/join/%s\"", currentDomain, lobby.Id.String())
+	json, err := json.Marshal(getLobbyConnection(lobby.Id.String()))
+	if err != nil {
+		http.Error(w, "Failed to marshal lobby connection", http.StatusInternalServerError)
+		return
+	}
+	fmt.Fprintf(w, "%s", json)
 }
 
 func joinLobby(w http.ResponseWriter, r *http.Request) {
@@ -53,7 +68,7 @@ func joinLobbyWebsocket(w http.ResponseWriter, r *http.Request) {
 
 	defer conn.CloseNow()
 
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second*10)
+	_, cancel := context.WithTimeout(context.Background(), time.Second*10)
 	defer cancel()
 
 	conn.Close(websocket.StatusNormalClosure, "")
