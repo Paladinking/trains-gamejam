@@ -115,6 +115,7 @@ func (self *Lobby) AddPlayer(conn *websocket.Conn) {
 		slog.String("player", username))
 
 	self.Players[username] = connection
+	self.StreamEvent(models.NewConnectEvent(username))
 }
 
 func (self *Lobby) End() {
