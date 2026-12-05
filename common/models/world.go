@@ -49,6 +49,9 @@ func (self *World) GetAt(position Vec2) *Piece {
 }
 
 func (self *World) CanPlacePieceAt(piece *Piece, pos Vec2) bool {
+	if self.GetAt(pos) != nil {
+		return false
+	}
 	var hasAtLeastOnePiece = false
 	for _, dir := range AllDirections {
 		if !self.checkCollisionInDir(piece, pos, dir) { 

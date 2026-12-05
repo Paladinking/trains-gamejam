@@ -7,15 +7,18 @@ import (
 	"time"
 )
 
+const TILESIZE = 25
+const PIECE_PLACE_COOLDOWN = time.Millisecond * 1500
+const HAND_PIECE_COUNT = 6
+
 type GameScene struct {
 	game *game.Game
 	world *models.World
-	held_piece *models.Piece
+
+	held_pieces [HAND_PIECE_COUNT]*models.Piece
+	dragged_piece *models.Piece
 	last_place time.Time
 }
-
-const TILESIZE = 25
-const PIECE_PLACE_COOLDOWN = time.Millisecond * 1500
 
 func NewGameScene(parent *game.Game) *GameScene {
 	var world = models.NewWorld(models.Vec2{X: 32, Y: 32})
@@ -24,26 +27,50 @@ func NewGameScene(parent *game.Game) *GameScene {
 	var piece = models.RandomPiece()
 	world.PlacedPieces[models.Vec2{X: 16, Y: 16}] = piece
 
-	var held = models.RandomPiece()
-
 	return &GameScene {
 		game: parent,
 		world: world,
-		held_piece: held,
+		held_pieces: [HAND_PIECE_COUNT]*models.Piece{
+			models.RandomPiece(), models.RandomPiece(), 
+			models.RandomPiece(), models.RandomPiece(), 
+			models.RandomPiece(), models.RandomPiece(), 
+		},
 		last_place: time.Now(),
+		dragged_piece: nil,
 	}
 }
 
 func (self *GameScene) Update() {
-	if (rl.IsMouseButtonPressed(rl.MouseButtonLeft) && 
-        time.Since(self.last_place) > PIECE_PLACE_COOLDOWN) {
+	if (!rl.IsMouseButtonDown(rl.MouseButtonLeft) && self.dragged_piece != nil) {
+		var dragged_piece = self.dragged_piece
+		self.dragged_piece = nil
+
 		var mouse = rl.GetMousePosition()
 		var pos = models.Vec2{X: uint32(mouse.X) / TILESIZE, Y: uint32(mouse.Y) / TILESIZE}
 
-		if self.world.CanPlacePieceAt(self.held_piece, pos) {
-			self.world.PlacedPieces[pos] = self.held_piece
-			self.held_piece = models.RandomPiece()
+		if self.world.CanPlacePieceAt(dragged_piece, pos) {
+			self.world.PlacedPieces[pos] = dragged_piece
+			for ix, p := range self.held_pieces {
+				if p == dragged_piece {
+					self.held_pieces[ix] = models.RandomPiece()
+					break
+				}
+			}
 			self.last_place = time.Now()
+		}
+	}
+	if (rl.IsMouseButtonPressed(rl.MouseButtonLeft) && self.dragged_piece == nil) {
+
+		for i, piece := range self.held_pieces {
+			var mouse = rl.GetMousePosition()
+
+			var x float32 = float32(50 + int32(i) * (TILESIZE + 20))
+			var y float32 = 750
+			if (mouse.X >= x && mouse.Y >= y && 
+			    mouse.X < x + TILESIZE && mouse.Y < y + TILESIZE) {
+				self.dragged_piece = piece
+				break
+			}
 		}
 	}
 }
@@ -98,10 +125,24 @@ func (self *GameScene) Draw() {
 		drawPiece(piece, x, y, rl.Gray)
 	}
 
-	mouse := rl.GetMousePosition()
-	x := (int32(mouse.X) / TILESIZE) * TILESIZE
-	y := (int32(mouse.Y) / TILESIZE) * TILESIZE
-	drawPiece(self.held_piece, x, y, rl.Red)
+	if self.dragged_piece != nil {
+		mouse := rl.GetMousePosition()
+		x := (int32(mouse.X) / TILESIZE) * TILESIZE
+		y := (int32(mouse.Y) / TILESIZE) * TILESIZE
+		drawPiece(self.dragged_piece, x, y, rl.Red)
+	}
+
+
+	for i, piece := range self.held_pieces {
+		var x int32 = 50 + int32(i) * (TILESIZE + 20)
+		var y int32 = 750
+
+		if piece == self.dragged_piece {
+			continue
+		}
+
+		drawPiece(piece, x, y, rl.White)
+	}
 
 	var cooldown = PIECE_PLACE_COOLDOWN - time.Since(self.last_place)
 	if cooldown > 0 {
