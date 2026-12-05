@@ -1,6 +1,9 @@
 package models
 
-import "math/rand"
+import (
+	"math/bits"
+	"math/rand"
+)
 
 type Direction uint8
 
@@ -53,18 +56,16 @@ func NewPiece(n, e, s, w SideType) *Piece {
 }
 
 func RandomPiece() *Piece {
-	var r = rand.Intn(16)
-	
-	var north = (r & 1) != 0
-	var east = (r & 2) != 0
-	var south = (r & 4) != 0
-	var west = (r & 8) != 0
+	var r = uint16(rand.Intn(0x100))
+	for bits.OnesCount16(r & 0xf0) == 1 {
+		r = uint16(rand.Intn(0x100))
+	}
 
 	return NewPiece(
-		SideType{IsFemale: north, IsConnected: false},
-		SideType{IsFemale: east, IsConnected: false},
-		SideType{IsFemale: south, IsConnected: false},
-		SideType{IsFemale: west, IsConnected: false},
+		SideType{IsFemale: (r & 1) != 0, IsConnected: (r & 16) != 0},
+		SideType{IsFemale: (r & 2) != 0, IsConnected: (r & 32) != 0},
+		SideType{IsFemale: (r & 4) != 0, IsConnected: (r & 64) != 0},
+		SideType{IsFemale: (r & 8) != 0, IsConnected: (r & 128) != 0},
 	)
 }
 

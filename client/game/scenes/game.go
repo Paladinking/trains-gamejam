@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-const TILESIZE = 25
+const TILESIZE = 40
 const PIECE_PLACE_COOLDOWN = time.Millisecond * 1500
 const HAND_PIECE_COUNT = 6
 
@@ -40,6 +40,24 @@ func NewGameScene(parent *game.Game) *GameScene {
 	}
 }
 
+type clickedPiece struct {
+	ix int
+	piece *models.Piece
+}
+
+func (self* GameScene) getClickedPiece() clickedPiece {
+	var mouse = rl.GetMousePosition()
+	for i, piece := range self.held_pieces {
+		var x float32 = float32(50 + int32(i) * (TILESIZE + 20))
+		var y float32 = 750
+		if (mouse.X >= x && mouse.Y >= y && 
+			mouse.X < x + TILESIZE && mouse.Y < y + TILESIZE) {
+				return clickedPiece{ix: i, piece: piece};
+		}
+	}
+	return clickedPiece{ix: 0, piece: nil};
+}
+
 func (self *GameScene) Update() {
 	if (!rl.IsMouseButtonDown(rl.MouseButtonLeft) && self.dragged_piece != nil) {
 		var dragged_piece = self.dragged_piece
@@ -59,18 +77,14 @@ func (self *GameScene) Update() {
 			self.last_place = time.Now()
 		}
 	}
-	if (rl.IsMouseButtonPressed(rl.MouseButtonLeft) && self.dragged_piece == nil) {
-
-		for i, piece := range self.held_pieces {
-			var mouse = rl.GetMousePosition()
-
-			var x float32 = float32(50 + int32(i) * (TILESIZE + 20))
-			var y float32 = 750
-			if (mouse.X >= x && mouse.Y >= y && 
-			    mouse.X < x + TILESIZE && mouse.Y < y + TILESIZE) {
-				self.dragged_piece = piece
-				break
-			}
+	if (rl.IsMouseButtonPressed(rl.MouseButtonLeft) &&
+		self.dragged_piece == nil) {
+		self.dragged_piece = self.getClickedPiece().piece
+	} else if (rl.IsMouseButtonPressed(rl.MouseButtonRight) &&
+			   self.dragged_piece == nil) {
+		var clicked = self.getClickedPiece()
+		if (clicked.piece != nil) {
+			self.held_pieces[clicked.ix] = models.RandomPiece()
 		}
 	}
 }
@@ -113,6 +127,43 @@ func drawPiece(piece *models.Piece, x, y int32, color rl.Color) {
 	if !piece.Connections[models.SOUTH].IsFemale {
 		rl.DrawRectangle(x + TILESIZE / 2 - TILESIZE / 8, 
 					 	 y + TILESIZE - TILESIZE / 4, TILESIZE / 4 + 1, TILESIZE / 2, color)
+	}
+
+	if piece.Connections[models.NORTH].IsConnected {
+		if piece.Connections[models.NORTH].IsFemale {
+			rl.DrawRectangle(x + TILESIZE / 2 - TILESIZE / 16, y + TILESIZE / 4,
+							 TILESIZE / 8, TILESIZE / 2 - TILESIZE / 4, rl.Blue)
+		} else {
+			rl.DrawRectangle(x + TILESIZE / 2 - TILESIZE / 16, y - TILESIZE / 4,
+							 TILESIZE / 8, TILESIZE / 2 + TILESIZE / 4, rl.Blue)
+		}
+	}
+	if piece.Connections[models.EAST].IsConnected {
+		if piece.Connections[models.EAST].IsFemale {
+			rl.DrawRectangle(x + TILESIZE / 2, y + TILESIZE / 2 - TILESIZE / 16,
+							 TILESIZE / 2 - TILESIZE / 4, TILESIZE / 8, rl.Blue)
+		} else {
+			rl.DrawRectangle(x + TILESIZE / 2, y + TILESIZE / 2 - TILESIZE / 16,
+							 TILESIZE / 2 + TILESIZE / 4, TILESIZE / 8, rl.Blue)
+		}
+	}
+	if piece.Connections[models.WEST].IsConnected {
+		if piece.Connections[models.WEST].IsFemale {
+			rl.DrawRectangle(x + TILESIZE / 4, y + TILESIZE / 2 - TILESIZE / 16,
+							 TILESIZE / 2 - TILESIZE / 4, TILESIZE / 8, rl.Blue)
+		} else {
+			rl.DrawRectangle(x - TILESIZE / 4, y + TILESIZE / 2 - TILESIZE / 16,
+							 TILESIZE / 2 + TILESIZE / 4, TILESIZE / 8, rl.Blue)
+		}
+	}
+	if piece.Connections[models.SOUTH].IsConnected {
+		if piece.Connections[models.SOUTH].IsFemale {
+			rl.DrawRectangle(x + TILESIZE / 2 - TILESIZE / 16, y + TILESIZE / 2,
+							 TILESIZE / 8, TILESIZE / 2 - TILESIZE / 4, rl.Blue)
+		} else {
+			rl.DrawRectangle(x + TILESIZE / 2 - TILESIZE / 16, y + TILESIZE / 2,
+							 TILESIZE / 8, TILESIZE / 2 + TILESIZE / 4, rl.Blue)
+		}
 	}
 }
 
