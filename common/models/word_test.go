@@ -49,6 +49,17 @@ func Test_CanPlaceAt(t *testing.T) {
 			pos: Vec2{ X: 2, Y: 2 },
 			expectedRes: false,
 		},
+
+		struct{piece *Piece; pos Vec2; expectedRes bool} {
+			piece: NewPiece(
+				SideType{ IsFemale: false, IsConnected: true },
+				SideType{ IsFemale: false, IsConnected: true },
+				SideType{ IsFemale: false, IsConnected: true },
+				SideType{ IsFemale: true, IsConnected: true },
+			),
+			pos: Vec2{ X: 2, Y: 1 },
+			expectedRes: false,
+		},
 	}
 
 	for i, v := range tests {
