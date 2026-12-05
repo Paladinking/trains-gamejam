@@ -1,0 +1,148 @@
+package connection
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"slices"
+	"sync"
+
+	"github.com/Paladinking/trains-gamejam/common/models"
+	"github.com/coder/websocket"
+)
+
+type PiecePlacementRequest struct {
+	Location *models.Vec2
+	Piece *models.Piece
+}
+
+// The comands that can come from teh 
+var known_events = []string {
+	"connection",
+	"piece_placement",
+}
+
+type ServerConnection struct {
+	Mutex sync.Mutex
+	CancelFunc context.CancelFunc
+
+	Connection *websocket.Conn
+
+	// The events that need to be handled that frame
+	PiecePlacements []*PiecePlacementRequest
+	
+	// The text messages the server sent
+	Messages []string
+}
+
+func NewServerConnection() *ServerConnection {
+	return &ServerConnection {
+		Mutex: sync.Mutex{},
+		CancelFunc: nil,
+		PiecePlacements: make([]*PiecePlacementRequest, 0, 10),
+		Messages: make([]string, 0, 10),
+	}
+}
+
+func (self *ServerConnection) Connect(path string) {
+	var ctx, cancel = context.WithCancel(context.Background())
+	var c, _, err = websocket.Dial(ctx, path, nil)
+
+	if err != nil {
+		cancel()
+		return
+	}
+
+	go func() {
+		for {
+			var msg_type, body, err = c.Read(ctx)
+
+			if err != nil {
+				if errors.Is(err, context.Canceled) {
+					slog.Info("The connection closed gracefully")
+					return
+				}
+				slog.Error("The connection was aborted", 
+					slog.String("error", err.Error()))
+				return
+			}
+
+			if msg_type != websocket.MessageText {
+				slog.Warn("The ws recieved binary data")
+				continue
+			}
+			slog.Info("ws message", slog.String("message", string(body)))
+
+			var ev_type, jsonErr = get_event_type(body)
+			if jsonErr != nil {
+				slog.Warn("Failed to parse the event type",
+					slog.String("error", jsonErr.Error()))
+				continue
+			}
+
+			switch ev_type {
+				case "connection":
+					handle_connection_msg(body, func(s string) {
+						self.Mutex.Lock()
+						defer self.Mutex.Unlock()
+
+						self.Messages = append(self.Messages, s)
+					})
+				case "piece_placement":
+					handle_placement_event(body, func(ppr *PiecePlacementRequest) {
+						self.Mutex.Lock()
+						defer self.Mutex.Unlock()
+
+						self.PiecePlacements = append(self.PiecePlacements, ppr)
+					})
+			}
+		}
+	}()
+
+	self.CancelFunc = cancel
+	self.Connection = c
+}
+
+func get_event_type(data []byte) (string, error) {
+	var descriptor = struct {
+		EventType string `json:"event_type"`
+	}{}
+
+	if err := json.Unmarshal(data, &descriptor); err != nil {
+		return "", err
+	}
+
+	if !slices.Contains(known_events, descriptor.EventType) {
+		return "", fmt.Errorf("Unknown event type %s", descriptor.EventType)
+	}
+
+	return descriptor.EventType, nil
+}
+
+func handle_connection_msg(data []byte, add_msg func(string)) {
+	var parsed = struct {
+		Name string `json:"name"`
+	}{}
+
+	if err := json.Unmarshal(data, &parsed); err != nil {
+		slog.Warn("Failed to parse the connection message",
+			slog.String("error", err.Error()))
+		return
+	}
+
+	add_msg(fmt.Sprintf("The player '%s' has joined", parsed.Name))
+}
+
+func handle_placement_event(data []byte, add_ev func(*PiecePlacementRequest)) {
+	var parsed = PiecePlacementRequest{}
+
+	if err := json.Unmarshal(data, &parsed); err != nil {
+		slog.Warn("Failed to parse the piece placement request",
+			slog.String("error", err.Error()))
+		return
+	}
+
+	add_ev(&parsed)
+}
