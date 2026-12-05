@@ -1,11 +1,10 @@
 package endpoints
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
-	"time"
 	"trains-server/internal/lobby"
 
 	"github.com/coder/websocket"
@@ -51,25 +50,23 @@ func createLobby(w http.ResponseWriter, r *http.Request) {
 func joinLobby(w http.ResponseWriter, r *http.Request) {
 	lobbyId := r.PathValue("id")
 
-	if lobby.GetLobby(lobbyId) == nil {
+	var lobby = lobby.GetLobby(lobbyId)
+	if lobby == nil {
 		http.Error(w, "Lobby not found", http.StatusNotFound)
 		return
 	} else {
-		joinLobbyWebsocket(w, r)
+		joinLobbyWebsocket(w, r, lobby)
 	}
 }
 
-func joinLobbyWebsocket(w http.ResponseWriter, r *http.Request) {
+func joinLobbyWebsocket(w http.ResponseWriter, r *http.Request, lobby *lobby.Lobby) {
 	conn, err := websocket.Accept(w, r, nil)
 	if err != nil {
 		http.Error(w, "Failed to upgrade to websocket", http.StatusInternalServerError)
 		return
 	}
 
-	defer conn.CloseNow()
+	lobby.Connecitions = append(lobby.Connecitions, conn)
 
-	_, cancel := context.WithTimeout(context.Background(), time.Second*10)
-	defer cancel()
-
-	conn.Close(websocket.StatusNormalClosure, "")
+	slog.Info("New WS connection")
 }
