@@ -66,7 +66,6 @@ func joinLobbyWebsocket(w http.ResponseWriter, r *http.Request, lobby *lobby.Lob
 		return
 	}
 
-	lobby.AddPlayer(conn, nil)
-
+	lobby.AddPlayer(conn)
 	slog.Info("New WS connection")
 }

@@ -11,3 +11,17 @@ func NewConnectEvent(username string) *ConnectEvent {
 		Name: username,
 	}
 }
+
+type PlaceEvent struct {
+	EventType string `json:"event_type"` // always "placement_request"
+	Location Vec2 `json:"location"`
+	Type Piece `json:"type"`
+}
+
+func NewPlaceRequest(location Vec2, piece *Piece) *PlaceEvent {
+	return &PlaceEvent {
+		EventType: "placement_request",
+		Location: location,
+		Type: *piece,
+	}
+}

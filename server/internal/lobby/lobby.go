@@ -3,6 +3,7 @@ package lobby
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"sync"
 	"trains-server/internal/utils"
@@ -27,10 +28,36 @@ func (self *UserConnection) Disconnect() {
 	self.Connection.CloseNow()
 }
 
+func (self *UserConnection) add_listener(ctx context.Context, EventConsumer EventConsumer) {
+	go func() {
+		for {
+			var msg_type, body, err = self.Connection.Read(ctx)
+
+			if err != nil {
+				if errors.Is(err, context.Canceled) {
+					slog.Info("The connection closed gracefully")
+				} else {
+					slog.Error("The connection was aborted", 
+						slog.String("error", err.Error()))
+				}
+				return
+			}
+
+			if msg_type != websocket.MessageText {
+				slog.Warn("The ws recieved binary data")
+				continue
+			}
+
+			handle_connection(self.Username, body, EventConsumer)
+		}
+	}()
+}
+
 type Lobby struct {
 	Id      uuid.UUID
 	Name    string
 	Players map[string]UserConnection
+	World *models.World
 
 	mutex sync.Mutex
 }
@@ -69,21 +96,25 @@ func (self *Lobby) generate_username() string {
 	}
 }
 
-func (self *Lobby) AddPlayer(conn *websocket.Conn, cancel_func context.CancelFunc) {
+func (self *Lobby) AddPlayer(conn *websocket.Conn) {
 	self.mutex.Lock()
 	defer self.mutex.Unlock()
 
 	var username = self.generate_username()
 
+	var ctx, cancel = context.WithCancel(context.Background())
+	var connection = UserConnection {
+		Username: username,
+		Connection: conn,
+		CancelFunc: cancel,
+	}
+	connection.add_listener(ctx, self)
+
 	slog.Info("Adding a player to the lobby", 
 		slog.String("lobby", self.Name),
 		slog.String("player", username))
 
-	self.Players[username] = UserConnection {
-		Username: username,
-		Connection: conn,
-		CancelFunc: cancel_func,
-	}
+	self.Players[username] = connection
 }
 
 func (self *Lobby) End() {
@@ -93,4 +124,20 @@ func (self *Lobby) End() {
 		player.Disconnect()
 		delete(self.Players, player.Username)
 	}
+}
+
+func (self *Lobby) HandlePlaceRequest(sender string, req *models.PlaceEvent) {
+	// TODO: add piece ownership
+
+	if err := self.World.PlaceAt(&req.Type, req.Location); err != nil {
+		slog.Error("Failed to place the the tile",
+			slog.String("error", err.Error()))
+		return
+	}
+
+	self.StreamEvent(models.PlaceEvent {
+		EventType: "piece_placement",
+		Location: req.Location,
+		Type: req.Type,
+	})
 }

@@ -1,7 +1,6 @@
 package lobby
 
 import (
-	"log/slog"
 	"sync"
 	"time"
 	"trains-server/internal/utils"
@@ -9,6 +8,8 @@ import (
 	"github.com/Paladinking/trains-gamejam/common/models"
 	"github.com/google/uuid"
 )
+
+var world_size models.Vec2 = models.Vec2{ X: 32, Y: 32 }
 
 var lobbies = map[uuid.UUID]*Lobby{}
 
@@ -37,21 +38,22 @@ func CreateLobby(name string) *Lobby {
 		Id:      uuid.New(),
 		Name:    name,
 		Players: map[string]UserConnection{},
+		World: models.NewWorld(world_size),
 
 		mutex: sync.Mutex{},
 	}
 	lobbies[lobby.Id] = lobby
 
-	go func() {
-		for range 5 {
-			lobby.StreamEvent(models.NewConnectEvent("test"))
-			slog.Info("tick", slog.String("lobby name", lobby.Name))
-			time.Sleep(1 * time.Second)
-		}
-	}()
+	// go func() {
+		// for range 5 {
+			// lobby.StreamEvent(models.NewConnectEvent("test"))
+			// slog.Info("tick", slog.String("lobby name", lobby.Name))
+			// time.Sleep(1 * time.Second)
+		// }
+	// }()
 
 	go func() {
-		time.Sleep(5 * time.Second)
+		time.Sleep(3 * time.Second)
 		lobby.End()
 	}()
 

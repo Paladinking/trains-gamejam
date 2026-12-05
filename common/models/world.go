@@ -6,8 +6,8 @@ import (
 )
 
 type Vec2 struct {
-	X uint32
-	Y uint32
+	X uint32 `json:"x"`
+	Y uint32 `json:"y"`
 }
 
 func (self *Vec2) InDirection(dir Direction) (Vec2, error) {
@@ -46,6 +46,14 @@ func (self *World) GetAt(position Vec2) *Piece {
 		return nil
 	}
 	return self.PlacedPieces[position]
+}
+
+func (self *World) PlaceAt(piece *Piece, pos Vec2) error {
+	if !self.CanPlacePieceAt(piece, pos) {
+		return fmt.Errorf("The placement is invalid")
+	}
+	self.PlacedPieces[pos] = piece
+	return nil
 }
 
 func (self *World) CanPlacePieceAt(piece *Piece, pos Vec2) bool {
