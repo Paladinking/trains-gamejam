@@ -56,6 +56,15 @@ func (self *ServerConnection) Connect(path string) {
 	}
 
 	go func() {
+		defer func() {
+			self.Mutex.Lock()
+			defer self.Mutex.Unlock()
+
+			self.Connection.Close(websocket.StatusNormalClosure, "Disconnected")
+			self.Connection.CloseNow()
+			self.Connection = nil
+		}()
+
 		for {
 			var msg_type, body, err = c.Read(ctx)
 

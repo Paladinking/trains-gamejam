@@ -12,7 +12,7 @@ type Scene interface {
 }
 
 type GameState struct {
-	// Pass the state here
+	Api_URL string
 }
 
 type Game struct {

@@ -11,6 +11,7 @@ func main() {
 	rl.InitWindow(1000, 1000, "trains")
 
 	var game = game.NewGame(&game.GameState {
+		Api_URL: "http://localhost:1337",
 	})
 
 	game.AddScene(scenes.NewMainMenu(game))

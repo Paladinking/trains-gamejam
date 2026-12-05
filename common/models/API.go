@@ -7,3 +7,7 @@ type LobbyView struct {
 	Name string `json:"name"`
 	PlayerCount int `json:"players"`
 }
+
+type LobbyConnectionInfo struct {
+	WsUrl string `json:"ws_url"`
+}

@@ -4,6 +4,7 @@ import (
 	"math"
 	"time"
 
+	"github.com/Paladinking/trains-gamejam/client/connection"
 	"github.com/Paladinking/trains-gamejam/client/game"
 	"github.com/Paladinking/trains-gamejam/common/models"
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -27,11 +28,12 @@ type GameScene struct {
 	trains []*models.Train
 
 	last_train_move time.Time
+
+	conn *connection.ServerConnection
 }
 
-func NewGameScene(parent *game.Game) *GameScene {
+func NewGameScene(parent *game.Game, conn *connection.ServerConnection) *GameScene {
 	var world = models.NewWorld(models.Vec2{X: 32, Y: 32})
-
 
 	var piece = models.RandomPiece()
 	for d, v := range piece.Connections {
@@ -43,8 +45,7 @@ func NewGameScene(parent *game.Game) *GameScene {
 	var trains = []*models.Train{}
 
 	trains = append(trains, models.NewTrain(models.Vec2{X: 16, Y: 16},
-										    models.SOUTH, 3,
-				    "Player1"))
+										    models.SOUTH, 3, "Player1"))
 
 	return &GameScene {
 		game: parent,
@@ -58,6 +59,7 @@ func NewGameScene(parent *game.Game) *GameScene {
 		dragged_piece: nil,
 		trains: trains,
 		last_train_move: time.Now(),
+		conn: conn,
 	}
 }
 
