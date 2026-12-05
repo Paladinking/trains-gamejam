@@ -34,7 +34,7 @@ func getLobbies(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to marshal lobbies", http.StatusInternalServerError)
 		return
 	}
-	fmt.Fprintf(w, "%s", lobbies)
+	fmt.Fprint(w, string(lobbies))
 }
 
 func createLobby(w http.ResponseWriter, r *http.Request) {
@@ -44,7 +44,7 @@ func createLobby(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to marshal lobby connection", http.StatusInternalServerError)
 		return
 	}
-	fmt.Fprintf(w, "%s", json)
+	fmt.Fprint(w, string(json))
 }
 
 func joinLobby(w http.ResponseWriter, r *http.Request) {
@@ -66,7 +66,7 @@ func joinLobbyWebsocket(w http.ResponseWriter, r *http.Request, lobby *lobby.Lob
 		return
 	}
 
-	lobby.Connecitions = append(lobby.Connecitions, conn)
+	lobby.AddPlayer(conn, nil)
 
 	slog.Info("New WS connection")
 }

@@ -4,7 +4,7 @@ async function main() {
     var ws = new WebSocket(new_lobby.ws_url);
 
     ws.onmessage = (ev) => {
-        console.log(JSON.parse(ev.data));
+        console.log(ev.data);
     };
 
     ws.onclose = (ev) => {

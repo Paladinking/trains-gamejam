@@ -2,6 +2,7 @@ package lobby
 
 import (
 	"log/slog"
+	"sync"
 	"time"
 	"trains-server/internal/utils"
 
@@ -35,7 +36,9 @@ func CreateLobby(name string) *Lobby {
 	lobby := &Lobby{
 		Id:      uuid.New(),
 		Name:    name,
-		Players: []string{},
+		Players: map[string]UserConnection{},
+
+		mutex: sync.Mutex{},
 	}
 	lobbies[lobby.Id] = lobby
 
