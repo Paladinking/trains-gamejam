@@ -83,7 +83,7 @@ func CreateLobby(name string) *Lobby {
 		}
 		slog.Info("Players connected")
 
-		for len(lobby.Players) > 0 {
+		for len(lobby.Players) > 0 && !lobby.IsOver() {
 			if lobby.World.ShouldUpdateTrains() {
 				var has_train = map[string]bool{}
 				for _, p := range lobby.Players {
@@ -100,6 +100,17 @@ func CreateLobby(name string) *Lobby {
 				slog.Info("Moving trains")
 
 				var new_bases = []*models.ClaimedBase{}
+
+				for pos, v := range lobby.World.Bases {
+					if len(v.Player) == 0 { continue }
+					if _, ex := lobby.Players[v.Player]; !ex {
+						v.Player = ""
+						new_bases = append(new_bases, &models.ClaimedBase{
+							Player: v.Player,
+							Position: pos,
+						})
+					}
+				}
 
 				for _, train := range lobby.World.Trains {
 					base, exist := lobby.World.Bases[train.Parts[0]]
@@ -133,6 +144,7 @@ func CreateLobby(name string) *Lobby {
 					if has_train {
 						continue
 					}
+
 					for pos, base := range lobby.World.Bases {
 						if base.Player != "" {
 							continue
@@ -155,6 +167,7 @@ func CreateLobby(name string) *Lobby {
 
 			time.Sleep(time.Millisecond * 10)
 		}
+
 		slog.Info("Closing empty lobby", slog.String("Name", name))
 		lobby.End()
 	}()

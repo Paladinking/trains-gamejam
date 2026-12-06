@@ -171,6 +171,20 @@ func (self *Lobby) End() {
 	delete(lobbies, self.Id)
 }
 
+func (self *Lobby) IsOver() bool {
+	var claimed_player = ""
+	for _, v := range self.World.Bases {
+		if len(v.Player) == 0 {
+			return false
+		}
+		if len(claimed_player) != 0 && claimed_player != v.Player {
+			return false
+		}
+		claimed_player = v.Player
+	}
+	return len(claimed_player) != 0
+}
+
 func (self *Lobby) HandlePlaceRequest(sender string, req *models.PlaceEvent) {
 	slog.Info("Placing a new tile", slog.String("location", fmt.Sprintf("%v", req.Location)))
 	req.Type.Owner = sender;
