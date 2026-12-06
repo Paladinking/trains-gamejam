@@ -1,8 +1,6 @@
 package ui
 
 import (
-	"fmt"
-
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
@@ -15,11 +13,6 @@ type Button struct {
 
 func (self *Button) Update() {
 	self.IsPressed = false
-
-	if rl.IsMouseButtonReleased(rl.MouseButtonLeft) {
-		fmt.Println(rl.GetMousePosition())
-		fmt.Println(self.Location)
-	}
 
 	if rl.CheckCollisionPointRec(rl.GetMousePosition(), self.Location) {
 		self.IsPressed = rl.IsMouseButtonDown(rl.MouseButtonLeft)

@@ -33,9 +33,29 @@ type MainMenu struct {
 	ConnectButtons []*ui.Button
 	NewGameButton *ui.Button
 	RefreshGameButton *ui.Button
+	HelpGameButton *ui.Button
 
 	lobbiesScroll int
 	scroll_acc float32
+}
+
+func draw_help_btn(target *rl.Rectangle, is_pressed bool) {
+	var font_size float32 = 60
+	var len = rl.MeasureTextEx(resources.MainFont, "?", font_size, 0)
+
+	var x_offset = int32(target.X) + int32((target.Width - len.X) / 2)
+	var y_offset = target.Y + ((target.Height- len.Y) / 2) - 10
+
+	if is_pressed {
+		y_offset += 10
+	}
+
+	resources.RenderSmallButtonBackground(*target, is_pressed)
+	rl.DrawTextEx(resources.MainFont, "?", rl.Vector2{
+		X: float32(x_offset),
+		Y: float32(y_offset),
+	}, font_size, 0, text_color)
+
 }
 
 func draw_labeled_btn(target *rl.Rectangle, is_pressed bool, label string, font_size float32) {
@@ -124,6 +144,13 @@ func NewMainMenu(parent *game.Game) *MainMenu {
 		RefreshGameButton: &ui.Button{
 			DrawFunc: draw_refresh_button,
 		},
+
+		HelpGameButton: &ui.Button{
+			DrawFunc: draw_help_btn,
+			OnClick: func() {
+				parent.AddScene(NewHelpScene(parent))
+			},
+		},
 	}
 
 
@@ -190,6 +217,7 @@ func (self *MainMenu) get_viewable_conn_btns() []*ui.Button {
 func (self *MainMenu) Update() {
 	self.NewGameButton.Update()
 	self.RefreshGameButton.Update()
+	self.HelpGameButton.Update()
 	var btns = self.get_viewable_conn_btns()
 	for _, v := range btns {
 		v.Update()
@@ -290,6 +318,13 @@ func (self *MainMenu) Draw() {
 		Y: refresh_btn_pos + 100,
 		Width: float32(rl.GetScreenWidth() / 5 * 3),
 		Height: 130,
+	})
+
+	self.HelpGameButton.Draw(rl.Rectangle {
+		X: 0,
+		Y: float32(rl.GetScreenHeight()) - 100,
+		Width: 100,
+		Height: 100,
 	})
 }
 

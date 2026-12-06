@@ -56,6 +56,8 @@ const (
 	BTN_BACKGROUND
 	LARGE_BTN_BACKGROUND
 	LARGE_BTN_BACKGROUND_PRESSED
+	SMALL_BTN_BACKGROUND
+	SMALL_BTN_BACKGROUND_PRESSED
 	GAME_NAME
 
 	PIECE_HOLDER
@@ -86,8 +88,13 @@ func LoadTextures() {
 
 	textures[BACKGROUND] = rl.LoadTexture("assets/back.png")
 	textures[BTN_BACKGROUND] = rl.LoadTexture("assets/buttonLarge.png")
-	textures[LARGE_BTN_BACKGROUND] = rl.LoadTexture("assets/extraLargeButton.png")
-	textures[LARGE_BTN_BACKGROUND_PRESSED] = rl.LoadTexture("assets/extraLargeButtonPressed.png")
+
+	textures[LARGE_BTN_BACKGROUND] = rl.LoadTexture("assets/ui/extraLargeButton.png")
+	textures[LARGE_BTN_BACKGROUND_PRESSED] = rl.LoadTexture("assets/ui/extraLargeButtonPressed.png")
+
+	textures[SMALL_BTN_BACKGROUND] = rl.LoadTexture("assets/ui/smallButton.png")
+	textures[SMALL_BTN_BACKGROUND_PRESSED] = rl.LoadTexture("assets/ui/smallButtonPressed.png")
+
 	textures[GAME_NAME] = rl.LoadTexture("assets/gameName.png")
 	textures[PIECE_HOLDER] = rl.LoadTexture("assets/puzzleHolder.png")
 
@@ -642,6 +649,23 @@ func RenderButtonBackground(target rl.Rectangle, isPressed bool) {
 			0, 37,
 			float32(tex.Width),
 			float32(tex.Height) - (35 * 2),
+		),
+		target,
+		rl.Vector2Zero(), 0.0, 
+		rl.White)
+}
+
+func RenderSmallButtonBackground(target rl.Rectangle, isPressed bool) {
+	var tex = textures[SMALL_BTN_BACKGROUND]
+	if isPressed {
+		tex = textures[SMALL_BTN_BACKGROUND_PRESSED]
+	}
+	rl.DrawTexturePro(tex,
+	    // magic numbers are offsets bc btn texture is weird
+		rl.NewRectangle(
+			0, 0,
+			float32(tex.Width),
+			float32(tex.Height) + 1,
 		),
 		target,
 		rl.Vector2Zero(), 0.0, 
