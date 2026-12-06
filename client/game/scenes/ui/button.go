@@ -8,6 +8,7 @@ import (
 
 type Button struct {
 	Location rl.Rectangle
+	IsPressed bool
 	OnClick func()
 	DrawFunc func(*rl.Rectangle)
 }
@@ -18,9 +19,12 @@ func (self *Button) Update() {
 		fmt.Println(self.Location)
 	}
 
-	if rl.CheckCollisionPointRec(rl.GetMousePosition(), self.Location) && 
-		rl.IsMouseButtonReleased(rl.MouseButtonLeft) {
-		self.OnClick()
+	if rl.CheckCollisionPointRec(rl.GetMousePosition(), self.Location) {
+		self.IsPressed = rl.IsMouseButtonDown(rl.MouseButtonLeft)
+
+		if rl.IsMouseButtonReleased(rl.MouseButtonLeft) {
+			self.OnClick()
+		}
 	}
 }
 

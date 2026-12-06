@@ -14,12 +14,14 @@ import (
 )
 
 // the amount of lobbies on the screen
-const LOBBIES_BT_HEIGH float32 = 200
+const LOBBIES_BT_HEIGH float32 = 175
 const LOBBIES_SHOWN int = 3
 const SCROLL_THRESHOLD float32 = 1
 const SCROLL_SPEED = 5.0
 
-const game_name = "CHANGE ME"
+const game_name = "TRAINPASSER"
+
+var text_color = rl.Color { 238, 186, 135, 255 }
 
 type MainMenu struct {
 	game *game.Game
@@ -44,13 +46,13 @@ func draw_labeled_btn(target *rl.Rectangle, label string, font_size float32) {
 	target.Height -= 20
 
 	var x_offset = int32(target.X) + int32((target.Width - len.X) / 2)
-	var y_offset = target.Y + ((target.Height- len.Y) / 2)
+	var y_offset = target.Y + ((target.Height- len.Y) / 2) - 10
 
-	rl.DrawRectangleRec(*target, rl.Brown)
+	resources.RenderButtonBackground(*target, false)
 	rl.DrawTextEx(resources.MainFont, label, rl.Vector2{
 		X: float32(x_offset),
 		Y: float32(y_offset),
-	}, font_size, 0, rl.Black)
+	}, font_size, 0, text_color)
 }
 
 func draw_refresh_button(target *rl.Rectangle) {
@@ -65,23 +67,24 @@ func get_lobby_btn_draw_func(view *models.LobbyView) func(*rl.Rectangle) {
 	var players_str = fmt.Sprintf("%d/4 players", view.PlayerCount)
 	return func(target *rl.Rectangle) {
 		var title_name_size = rl.MeasureTextEx(resources.MainFont, view.Name, 30, 0)
-		target.X -= 10
-		target.Y -= 10
-		target.Width -= 20
+		target.X += 30
+		target.Y += 10
+		target.Width -= 100
 		target.Height -= 20
+		var y_offset = target.Y + ((target.Height- title_name_size.Y) / 3)
 
-		var y_offset = target.Y + ((target.Height- title_name_size.Y) / 2)
+		var x_offset = 40
 
-		rl.DrawRectangleRec(*target, rl.Brown)
+		resources.RenderButtonBackground(*target, false)
 		rl.DrawTextEx(resources.MainFont, view.Name, rl.Vector2 {
-			X: target.X + 10,
-			Y: float32(y_offset),
-		}, 30, 0, rl.Black)
+			X: target.X + float32(x_offset),
+			Y: float32(y_offset) - 10,
+		}, 30, 0, text_color)
 
 		rl.DrawTextEx(resources.MainFont, players_str, rl.Vector2 {
-			X: target.X + 10,
-			Y: float32(y_offset) + 30,
-		}, 30, 0, rl.Black)
+			X: target.X + float32(x_offset),
+			Y: float32(y_offset) + 20,
+		}, 30, 0, text_color)
 	}
 }
 
@@ -212,7 +215,11 @@ func draw_text_center(y float32, text string, height float32, color rl.Color) {
 }
 
 func draw_name(height int) {
-	draw_text_center(0, game_name, 50, rl.Gray)
+	var w = float32(rl.GetScreenWidth()) / 6 * 4
+	resources.RenderGameName(rl.Rectangle {
+		X: w / 4, Y: -250, 
+		Width: w, Height: w * 136 / 179,
+	})
 }
 
 func (self *MainMenu) draw_connect_btns(y_offset float32) {
@@ -249,31 +256,33 @@ func (self *MainMenu) draw_scrollbar(target rl.Rectangle) {
 }
 
 func (self *MainMenu) Draw() {
-	rl.ClearBackground(rl.SkyBlue)
-	draw_name(100)
-	draw_text_center(100, "Lobbies", 30, rl.Gray)
-	self.draw_connect_btns(150)
+	rl.ClearBackground(rl.Red)
+	resources.RenderBackground()
+
+	draw_name(200)
+	draw_text_center(220, "Lobbies", 30, text_color)
+	self.draw_connect_btns(270)
 
 	var lobbies = self.get_viewable_conn_btns()
 
 	self.draw_scrollbar(rl.Rectangle {
-		X: 20, Y: 150,
+		X: 20, Y: 270,
 		Width: 15, Height: float32(len(lobbies)) * LOBBIES_BT_HEIGH,
 	})
 
-	var refresh_btn_pos = 150 + float32(int(LOBBIES_BT_HEIGH) * LOBBIES_SHOWN)
+	var refresh_btn_pos = 270 + float32(int(LOBBIES_BT_HEIGH) * LOBBIES_SHOWN)
 	self.RefreshGameButton.Draw(rl.Rectangle {
 		X: float32((rl.GetScreenWidth() / 3)),
-		Y: refresh_btn_pos,
+		Y: refresh_btn_pos + 20,
 		Width: float32(rl.GetScreenHeight() / 3),
 		Height: 100,
 	})
 
 	self.NewGameButton.Draw(rl.Rectangle {
 		X: float32((rl.GetScreenWidth() / 5)),
-		Y: float32(rl.GetScreenHeight() - rl.GetScreenHeight() / 7),
+		Y: refresh_btn_pos + 100,
 		Width: float32(rl.GetScreenWidth() / 5 * 3),
-		Height: float32(rl.GetScreenHeight() / 7),
+		Height: 130,
 	})
 }
 
