@@ -50,3 +50,24 @@ func GetNewLobby(BackendURL string) (*models.LobbyConnectionInfo, error) {
 
 	return parsed, nil
 }
+
+func GetLobbyConn(BackendURL string, lobby *models.LobbyView) (*models.LobbyConnectionInfo, error) {
+	var res, err = http.Get(fmt.Sprintf("%s/lobbies/connect/%s", BackendURL, lobby.Id))
+	if err != nil {
+		return nil, err
+	}
+
+	if res.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("Failed to connnect to a lobby. Status code: %d", res.StatusCode)
+	}
+
+	var body, respErr = io.ReadAll(res.Body)
+	if respErr != nil { return nil, respErr }
+
+	var parsed = &models.LobbyConnectionInfo{}
+	if err := json.Unmarshal(body, &parsed); err != nil {
+		return nil, err
+	}
+
+	return parsed, nil
+}

@@ -135,6 +135,7 @@ func (self *Lobby) AddPlayer(conn *websocket.Conn) {
 	if  err := connection.send_world_state(self.World); err != nil {
 		slog.Error("Error sending world state", slog.String("Error", err.Error()))
 	}
+	connection.send_world_state(self.World)
 	self.StreamEvent(models.NewConnectEvent(username))
 }
 
