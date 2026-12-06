@@ -9,6 +9,7 @@ import (
 
 func main() {
 	rl.SetConfigFlags(rl.FlagMsaa4xHint)
+	rl.SetExitKey(rl.KeyNull)
 	rl.InitWindow(1000, 1000, "trains")
 
 	resources.LoadTextures()

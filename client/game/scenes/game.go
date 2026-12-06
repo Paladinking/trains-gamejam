@@ -124,6 +124,7 @@ func (self *GameScene) Update() {
 				Location: &pos,
 				Type: dragged_piece,
 			}
+			self.world.PlacedPieces[pos] = dragged_piece
 			for ix, p := range self.held_pieces {
 				if p == dragged_piece {
 					self.held_pieces[ix] = models.RandomPiece()
