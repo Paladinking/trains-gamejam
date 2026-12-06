@@ -30,13 +30,14 @@ type MainMenu struct {
 	// elements
 	ConnectButtons []*ui.Button
 	NewGameButton *ui.Button
+	RefreshGameButton *ui.Button
 
 	lobbiesScroll int
 	scroll_acc float32
 }
 
-func draw_new_game_btn(target *rl.Rectangle) {
-	var len = rl.MeasureTextEx(resources.MainFont, "New lobby", 30, 0)
+func draw_labeled_btn(target *rl.Rectangle, label string, font_size float32) {
+	var len = rl.MeasureTextEx(resources.MainFont, label, font_size, 0)
 	target.X -= 10
 	target.Y -= 10
 	target.Width -= 20
@@ -46,10 +47,18 @@ func draw_new_game_btn(target *rl.Rectangle) {
 	var y_offset = target.Y + ((target.Height- len.Y) / 2)
 
 	rl.DrawRectangleRec(*target, rl.Brown)
-	rl.DrawTextEx(resources.MainFont, "New lobby", rl.Vector2{
+	rl.DrawTextEx(resources.MainFont, label, rl.Vector2{
 		X: float32(x_offset),
 		Y: float32(y_offset),
-	}, 30, 0, rl.Black)
+	}, font_size, 0, rl.Black)
+}
+
+func draw_refresh_button(target *rl.Rectangle) {
+	draw_labeled_btn(target, "Refresh", 20)
+}
+
+func draw_new_game_btn(target *rl.Rectangle) {
+	draw_labeled_btn(target, "New lobby", 30)
 }
 
 func get_lobby_btn_draw_func(view *models.LobbyView) func(*rl.Rectangle) {
@@ -64,12 +73,12 @@ func get_lobby_btn_draw_func(view *models.LobbyView) func(*rl.Rectangle) {
 		var y_offset = target.Y + ((target.Height- title_name_size.Y) / 2)
 
 		rl.DrawRectangleRec(*target, rl.Brown)
-		rl.DrawTextEx(resources.MainFont, view.Name, rl.Vector2{
+		rl.DrawTextEx(resources.MainFont, view.Name, rl.Vector2 {
 			X: target.X + 10,
 			Y: float32(y_offset),
 		}, 30, 0, rl.Black)
 
-		rl.DrawTextEx(resources.MainFont, players_str, rl.Vector2{
+		rl.DrawTextEx(resources.MainFont, players_str, rl.Vector2 {
 			X: target.X + 10,
 			Y: float32(y_offset) + 30,
 		}, 30, 0, rl.Black)
@@ -101,10 +110,15 @@ func NewMainMenu(parent *game.Game) *MainMenu {
 				parent.AddScene(NewGameScene(parent, connection))
 			},
 		},
+
+		RefreshGameButton: &ui.Button{
+			DrawFunc: draw_refresh_button,
+		},
 	}
 
 
 	outp.refresh_lobbies()
+	outp.RefreshGameButton.OnClick = outp.refresh_lobbies
 	return outp
 }
 
@@ -165,6 +179,7 @@ func (self *MainMenu) get_viewable_conn_btns() []*ui.Button {
 
 func (self *MainMenu) Update() {
 	self.NewGameButton.Update()
+	self.RefreshGameButton.Update()
 	var btns = self.get_viewable_conn_btns()
 	for _, v := range btns {
 		v.Update()
@@ -240,11 +255,18 @@ func (self *MainMenu) Draw() {
 	self.draw_connect_btns(150)
 
 	var lobbies = self.get_viewable_conn_btns()
+
 	self.draw_scrollbar(rl.Rectangle {
-		X: 20,
-		Y: 150,
-		Width: 15,
-		Height: float32(len(lobbies)) * LOBBIES_BT_HEIGH,
+		X: 20, Y: 150,
+		Width: 15, Height: float32(len(lobbies)) * LOBBIES_BT_HEIGH,
+	})
+
+	var refresh_btn_pos = 150 + float32(int(LOBBIES_BT_HEIGH) * LOBBIES_SHOWN)
+	self.RefreshGameButton.Draw(rl.Rectangle {
+		X: float32((rl.GetScreenWidth() / 3)),
+		Y: refresh_btn_pos,
+		Width: float32(rl.GetScreenHeight() / 3),
+		Height: 100,
 	})
 
 	self.NewGameButton.Draw(rl.Rectangle {
