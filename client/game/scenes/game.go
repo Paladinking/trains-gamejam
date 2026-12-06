@@ -76,6 +76,10 @@ func (self* GameScene) getClickedPiece() clickedPiece {
 	return clickedPiece{ix: 0, piece: nil};
 }
 
+func (self *GameScene) is_on_cooldown() bool {
+	return self.last_place.Add(PIECE_PLACE_COOLDOWN).After(time.Now())
+}
+
 func (self *GameScene) Update() {
 	self.conn.Mutex.Lock()
 
@@ -132,7 +136,7 @@ func (self *GameScene) Update() {
 		var mouse = rl.GetMousePosition()
 		var pos = models.Vec2{X: uint32(mouse.X) / TILESIZE, Y: uint32(mouse.Y) / TILESIZE}
 
-		if self.world.CanPlacePieceAt(dragged_piece, pos) {
+		if self.world.CanPlacePieceAt(dragged_piece, pos) && !self.is_on_cooldown() {
 			self.conn.ToPlace <- &connection.PiecePlacementRequest{
 				Location: &pos,
 				Type: dragged_piece,
@@ -160,10 +164,11 @@ func (self *GameScene) Update() {
 		self.dragged_piece == nil) {
 		self.dragged_piece = self.getClickedPiece().piece
 	} else if (rl.IsMouseButtonPressed(rl.MouseButtonRight) &&
-			   self.dragged_piece == nil) {
+			   self.dragged_piece == nil) && !self.is_on_cooldown() {
 		var clicked = self.getClickedPiece()
 		if (clicked.piece != nil) {
 			self.held_pieces[clicked.ix] = models.RandomPiece()
+			self.last_place = time.Now()
 		}
 	}
 }
