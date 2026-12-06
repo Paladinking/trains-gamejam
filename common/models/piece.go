@@ -70,7 +70,7 @@ func (self *Piece) getKey() PieceKey {
 
 	for i, v := range AllDirections {
 		var side = self.Connections[v]
-		sides = sides | bit(side.IsConnected) << i * 2
+		sides = sides | bit(side.IsConnected) << (i * 2)
 		sides = sides | bit(side.IsFemale) << ((i * 2) + 1)
 	}
 
