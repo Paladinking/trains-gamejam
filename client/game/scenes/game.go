@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/Paladinking/trains-gamejam/client/connection"
+	"github.com/Paladinking/trains-gamejam/client/resources"
 	"github.com/Paladinking/trains-gamejam/client/game"
 	"github.com/Paladinking/trains-gamejam/common/models"
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -134,9 +135,9 @@ func (self *GameScene) Update() {
 	}
 
 	if (rl.IsKeyPressed(rl.KeyQ) && self.dragged_piece != nil) {
-		self.dragged_piece.Rotate(true)
-	} else if (rl.IsKeyPressed(rl.KeyE) && self.dragged_piece != nil) {
 		self.dragged_piece.Rotate(false)
+	} else if (rl.IsKeyPressed(rl.KeyE) && self.dragged_piece != nil) {
+		self.dragged_piece.Rotate(true)
 	}
 
 	if (rl.IsMouseButtonPressed(rl.MouseButtonLeft) &&
@@ -324,16 +325,19 @@ func (self *GameScene) Draw() {
 	rl.ClearBackground(rl.Green)
 
 	for pos, piece := range self.world.PlacedPieces {
-		var x = int32(pos.X * TILESIZE)
-		var y = int32(pos.Y * TILESIZE)
-		drawPiece(piece, x, y, rl.Gray)
+		resources.RenderPiece(float32(pos.X), float32(pos.Y), piece)
+	}
+	for pos, piece := range self.world.PlacedPieces {
+		resources.RenderRail(float32(pos.X), float32(pos.Y), piece)
 	}
 
 	if self.dragged_piece != nil {
 		mouse := rl.GetMousePosition()
-		x := (int32(mouse.X) / TILESIZE) * TILESIZE
-		y := (int32(mouse.Y) / TILESIZE) * TILESIZE
-		drawPiece(self.dragged_piece, x, y, rl.Red)
+		x := (uint32(mouse.X) / TILESIZE)
+		y := (uint32(mouse.Y) / TILESIZE)
+
+		resources.RenderPiece(float32(x), float32(y), self.dragged_piece)
+		resources.RenderRail(float32(x), float32(y), self.dragged_piece)
 	}
 
 
@@ -345,7 +349,10 @@ func (self *GameScene) Draw() {
 			continue
 		}
 
-		drawPiece(piece, x, y, rl.White)
+		resources.RenderPiece(float32(x) / TILESIZE, float32(y) / TILESIZE,
+							  piece)
+		resources.RenderRail(float32(x) / TILESIZE, float32(y) / TILESIZE,
+							  piece)
 	}
 
 	for _, train := range self.trains {
