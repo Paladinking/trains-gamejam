@@ -29,6 +29,7 @@ var known_events = []string {
 type WorldStruct struct {
 	World *models.World
 	Players map[string]models.PlayerColor
+	Name string
 }
 
 type NewConnection struct {
@@ -169,7 +170,8 @@ func (self *ServerConnection) Connect(path string) {
 
 						var world = wse.PlacedTiles.ToWorld()
 						var sync = &WorldStruct{World: world, 
-											   Players: wse.Players}
+											   Players: wse.Players,
+										   	   Name: wse.Name}
 
 						self.WorldSync = append(self.WorldSync, sync)
 					})

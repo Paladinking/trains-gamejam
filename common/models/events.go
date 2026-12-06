@@ -61,12 +61,15 @@ type WorldSyncEvent struct {
 	EventType string `json:"event_type"` // alwaays "world_sync"
 	PlacedTiles *WorldView `json:"placed_tiles"`
 	Players map[string]PlayerColor `json:"players"`
+	Name string `json:"name"`
 }
 
-func NewWorldSyncEvent(world *WorldView, players map[string]PlayerColor) *WorldSyncEvent {
+func NewWorldSyncEvent(world *WorldView, players map[string]PlayerColor, 
+					   name string) *WorldSyncEvent {
 	return &WorldSyncEvent {
 		EventType: "world_sync",
 		PlacedTiles: world,
 		Players: players,
+		Name: name,
 	} 
 }

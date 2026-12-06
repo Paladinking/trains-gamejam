@@ -19,6 +19,7 @@ const TRAIN_MOVE_TIME = time.Millisecond * 1000
 type GameScene struct {
 	game *game.Game
 	world *models.World
+	username string
 	players map[string]models.PlayerColor
 
 	held_pieces [HAND_PIECE_COUNT]*models.Piece
@@ -87,6 +88,7 @@ func (self *GameScene) Update() {
 		var lastSync = self.conn.WorldSync[len(self.conn.WorldSync)-1]
 		self.world = lastSync.World
 		self.players = lastSync.Players
+		self.username = lastSync.Name
 		self.world.LastTrainMove = time.Now()
 	}
 	clear(self.conn.WorldSync)
