@@ -13,6 +13,7 @@ func main() {
 	rl.InitWindow(1000, 1000, "trains")
 
 	resources.LoadTextures()
+	resources.LoadSounds()
 
 	var game = game.NewGame(&game.GameState {
 		Api_URL: "http://localhost:1337",

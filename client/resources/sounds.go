@@ -1,0 +1,27 @@
+package resources
+
+import (
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+type SoundId uint8
+
+const (
+	PLACE_TILE SoundId = iota
+	INVALID_TILE
+	LOBBY_JOIN
+)
+
+var sounds = map[SoundId]rl.Sound{}
+
+
+func PlaySound(id SoundId) {
+	rl.PlaySound(sounds[id])
+}
+
+func LoadSounds() {
+	rl.InitAudioDevice()
+
+	sounds[INVALID_TILE] = rl.LoadSound("assets/sfx/incorrectpalce.wav")
+	sounds[LOBBY_JOIN] = rl.LoadSound("assets/sfx/lobbyjoin.wav")
+}

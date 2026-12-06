@@ -49,6 +49,9 @@ func NewGameScene(parent *game.Game, conn *connection.ServerConnection) *GameSce
 	trains = append(trains, models.NewTrain(models.Vec2{X: 16, Y: 16},
 										    models.SOUTH, 3, "Player1"))
 
+
+	resources.PlaySound(resources.LOBBY_JOIN)
+
 	return &GameScene {
 		game: parent,
 		world: world,
@@ -243,84 +246,6 @@ func drawTrain(train *models.Train, stamp time.Time) {
 	}
 }
 
-func drawPiece(piece *models.Piece, x, y int32, color rl.Color) {
-	if piece == nil { return }
-	rl.DrawRectangle(x + TILESIZE / 4, y + TILESIZE / 4, 
-					 TILESIZE - TILESIZE / 2, TILESIZE - TILESIZE / 2, 
-					 color)
-
-	rl.DrawRectangle(x, y,
-					 TILESIZE / 2 - TILESIZE / 8,
-					 TILESIZE / 2 - TILESIZE / 8,
-					 color)
-	rl.DrawRectangle(x + TILESIZE - (TILESIZE / 2 - TILESIZE / 8), y,
-					 TILESIZE / 2 - TILESIZE / 8,
-					 TILESIZE / 2 - TILESIZE / 8,
-					 color)
-	rl.DrawRectangle(x, y + TILESIZE - (TILESIZE / 2 - TILESIZE / 8),
-					 TILESIZE / 2 - TILESIZE / 8,
-					 TILESIZE / 2 - TILESIZE / 8,
-					 color)
-	rl.DrawRectangle(x + TILESIZE - (TILESIZE / 2 - TILESIZE / 8),
-				     y + TILESIZE - (TILESIZE / 2 - TILESIZE / 8),
-					 TILESIZE / 2 - TILESIZE / 8,
-					 TILESIZE / 2 - TILESIZE / 8,
-					 color)
-
-	if !piece.Connections[models.NORTH].IsFemale {
-		rl.DrawRectangle(x + TILESIZE / 2 - TILESIZE / 8, 
-					 	 y - TILESIZE / 4, TILESIZE / 4 + 1, TILESIZE / 2, color)
-	}
-	if !piece.Connections[models.EAST].IsFemale {
-		rl.DrawRectangle(x + TILESIZE - TILESIZE / 4, y + TILESIZE / 2 - TILESIZE / 8, 
-						 TILESIZE / 2, TILESIZE / 4 + 1, color)
-	}
-	if !piece.Connections[models.WEST].IsFemale {
-		rl.DrawRectangle(x - TILESIZE / 4, y + TILESIZE / 2 - TILESIZE / 8, 
-					 	 TILESIZE / 2, TILESIZE / 4 + 1, color)
-	}
-	if !piece.Connections[models.SOUTH].IsFemale {
-		rl.DrawRectangle(x + TILESIZE / 2 - TILESIZE / 8, 
-					 	 y + TILESIZE - TILESIZE / 4, TILESIZE / 4 + 1, TILESIZE / 2, color)
-	}
-
-	if piece.Connections[models.NORTH].IsConnected {
-		if piece.Connections[models.NORTH].IsFemale {
-			rl.DrawRectangle(x + TILESIZE / 2 - TILESIZE / 16, y + TILESIZE / 4,
-							 TILESIZE / 8, TILESIZE / 2 - TILESIZE / 4, rl.Blue)
-		} else {
-			rl.DrawRectangle(x + TILESIZE / 2 - TILESIZE / 16, y - TILESIZE / 4,
-							 TILESIZE / 8, TILESIZE / 2 + TILESIZE / 4, rl.Blue)
-		}
-	}
-	if piece.Connections[models.EAST].IsConnected {
-		if piece.Connections[models.EAST].IsFemale {
-			rl.DrawRectangle(x + TILESIZE / 2, y + TILESIZE / 2 - TILESIZE / 16,
-							 TILESIZE / 2 - TILESIZE / 4, TILESIZE / 8, rl.Blue)
-		} else {
-			rl.DrawRectangle(x + TILESIZE / 2, y + TILESIZE / 2 - TILESIZE / 16,
-							 TILESIZE / 2 + TILESIZE / 4, TILESIZE / 8, rl.Blue)
-		}
-	}
-	if piece.Connections[models.WEST].IsConnected {
-		if piece.Connections[models.WEST].IsFemale {
-			rl.DrawRectangle(x + TILESIZE / 4, y + TILESIZE / 2 - TILESIZE / 16,
-							 TILESIZE / 2 - TILESIZE / 4, TILESIZE / 8, rl.Blue)
-		} else {
-			rl.DrawRectangle(x - TILESIZE / 4, y + TILESIZE / 2 - TILESIZE / 16,
-							 TILESIZE / 2 + TILESIZE / 4, TILESIZE / 8, rl.Blue)
-		}
-	}
-	if piece.Connections[models.SOUTH].IsConnected {
-		if piece.Connections[models.SOUTH].IsFemale {
-			rl.DrawRectangle(x + TILESIZE / 2 - TILESIZE / 16, y + TILESIZE / 2,
-							 TILESIZE / 8, TILESIZE / 2 - TILESIZE / 4, rl.Blue)
-		} else {
-			rl.DrawRectangle(x + TILESIZE / 2 - TILESIZE / 16, y + TILESIZE / 2,
-							 TILESIZE / 8, TILESIZE / 2 + TILESIZE / 4, rl.Blue)
-		}
-	}
-}
 
 func (self *GameScene) Draw() {
 	rl.ClearBackground(rl.Green)
