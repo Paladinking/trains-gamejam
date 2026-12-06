@@ -50,6 +50,18 @@ type Piece struct {
 	Connections map[Direction]SideType `json:"connections"`
 }
 
+func (self *Piece) Dupe() *Piece {
+	return &Piece {
+		Owner: self.Owner,
+		Connections: map[Direction]SideType{
+			NORTH: self.Connections[NORTH],
+			EAST:  self.Connections[EAST],
+			SOUTH: self.Connections[SOUTH],
+			WEST:  self.Connections[WEST],
+		},
+	}
+}
+
 func NewPiece(n, e, s, w SideType) *Piece {
 	return &Piece{
 		Connections: map[Direction]SideType{

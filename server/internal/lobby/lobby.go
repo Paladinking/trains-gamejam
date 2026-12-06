@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"sync"
 	"trains-server/internal/utils"
@@ -54,9 +55,7 @@ func (self *UserConnection) add_listener(ctx context.Context, EventConsumer Even
 }
 
 func (self *UserConnection) send_world_state(world *models.World) error {
-	var data = models.WorldStateSnippet {
-		PlacedTiles: world,
-	}
+	var data = models.NewWorldSyncEvent(world)
 
 	var serialized, err = json.Marshal(data)
 	if err != nil {
@@ -146,7 +145,9 @@ func (self *Lobby) End() {
 }
 
 func (self *Lobby) HandlePlaceRequest(sender string, req *models.PlaceEvent) {
+	slog.Info("Placing a new tile", slog.String("location", fmt.Sprintf("%v", req.Location)))
 	req.Type.Owner = sender;
+
 	if err := self.World.PlaceAt(&req.Type, req.Location); err != nil {
 		slog.Error("Failed to place the the tile",
 			slog.String("error", err.Error()))

@@ -26,6 +26,14 @@ func NewPlaceRequest(location Vec2, piece *Piece) *PlaceEvent {
 	}
 }
 
-type WorldStateSnippet struct {
+type WorldSyncEvent struct {
+	EventType string `json:"event_type"` // alwaays "world_sync"
 	PlacedTiles *World `json:"placed_tiles"`
+}
+
+func NewWorldSyncEvent(world *World) *WorldSyncEvent {
+	return &WorldSyncEvent {
+		EventType: "world_sync",
+		PlacedTiles: world,
+	} 
 }

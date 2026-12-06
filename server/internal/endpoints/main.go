@@ -25,6 +25,7 @@ func getLobbyConnection(lobbyId string) *LobbyConnection {
 func RegisterEndpoints() {
 	http.HandleFunc("GET /lobbies", getLobbies)
 	http.HandleFunc("GET /lobbies/new", createLobby)
+	http.HandleFunc("GET /lobbies/connect/{id}", getLobbyConnString)
 	http.HandleFunc("GET /lobbies/join/{id}", joinLobby)
 }
 
@@ -40,6 +41,22 @@ func getLobbies(w http.ResponseWriter, r *http.Request) {
 func createLobby(w http.ResponseWriter, r *http.Request) {
 	lobby := lobby.CreateNamedLobby()
 	json, err := json.Marshal(getLobbyConnection(lobby.Id.String()))
+	if err != nil {
+		http.Error(w, "Failed to marshal lobby connection", http.StatusInternalServerError)
+		return
+	}
+	fmt.Fprint(w, string(json))
+}
+
+func getLobbyConnString(w http.ResponseWriter, r *http.Request) {
+	lobbyId := r.PathValue("id")
+	var connInfo = getLobbyConnection(lobbyId)
+	if connInfo == nil {
+		http.Error(w, "Lobby not found", http.StatusNotFound)
+		return
+	}
+
+	json, err := json.Marshal(connInfo)
 	if err != nil {
 		http.Error(w, "Failed to marshal lobby connection", http.StatusInternalServerError)
 		return

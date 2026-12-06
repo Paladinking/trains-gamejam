@@ -43,6 +43,8 @@ func CreateLobby(name string) *Lobby {
 	}
 	lobbies[lobby.Id] = lobby
 
+	lobby.World.PlacedPieces[models.Vec2{X: 16, Y: 16}] = models.RandomPiece()
+
 	// go func() {
 		// for range 5 {
 			// lobby.StreamEvent(models.NewConnectEvent("test"))

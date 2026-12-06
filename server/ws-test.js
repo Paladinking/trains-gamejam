@@ -6,10 +6,20 @@ function getRandomInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
-async function main() {
-    var new_lobby = await fetch('http://localhost:1337/lobbies/new').then(res => res.json());
 
-    var ws = new WebSocket(new_lobby.ws_url);
+
+async function main() {
+    async function get_conn_string() {
+        if (args.length > 0 && args[0].startsWith('w')) {
+            return args[0];
+        } else {
+            var new_lobby = await fetch('http://localhost:1337/lobbies/new').then(res => res.json());
+            return new_lobby.ws_url;
+        }
+    }
+    var conn_str = await get_conn_string();
+    console.log(`conn_str: ${conn_str}`);
+    var ws = new WebSocket(conn_str);
 
     ws.onmessage = (ev) => {
         console.log(ev.data);

@@ -45,6 +45,7 @@ func handle_connection(username string, value []byte, consumer EventConsumer) {
 		return
 	}
 
+	slog.Info("New message", slog.String("body", string(value)))
 	switch ev_type {
 		case "placement_request": {
 			var parsed = models.PlaceEvent{}
