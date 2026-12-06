@@ -103,6 +103,7 @@ func (self *GameScene) Update() {
 	for _, v := range self.conn.PiecePlacements {
 		if v.Location != nil {
 			self.world.PlacedPieces[*v.Location] = v.Type.Dupe()
+			resources.PlaySound(resources.PLACE_TILE)
 		}
 	}
 
@@ -135,6 +136,8 @@ func (self *GameScene) Update() {
 				}
 			}
 			self.last_place = time.Now()
+		} else {
+			resources.PlaySound(resources.INVALID_TILE)
 		}
 	}
 
@@ -249,6 +252,7 @@ func drawTrain(train *models.Train, stamp time.Time) {
 
 func (self *GameScene) Draw() {
 	rl.ClearBackground(rl.Green)
+	resources.RenderBackground()
 
 	for pos, piece := range self.world.PlacedPieces {
 		resources.RenderPiece(float32(pos.X), float32(pos.Y), piece)

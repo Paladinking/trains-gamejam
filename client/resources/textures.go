@@ -26,6 +26,8 @@ const (
 
 	PIN_MINUS
 	PIN_PLUS
+
+	BACKGROUND
 )
 
 var textures = map[TextureId]rl.Texture2D{}
@@ -53,6 +55,8 @@ func LoadTextures() {
 
 	textures[PIN_MINUS] = rl.LoadTexture("assets/tiles/pinMinus.png")
 	textures[PIN_PLUS] = rl.LoadTexture("assets/tiles/pinPlus.png")
+
+	textures[BACKGROUND] = rl.LoadTexture("assets/back.png")
 
 
 	var pin_plus = textures[PIN_PLUS]
@@ -319,6 +323,16 @@ func RenderPiece(x, y float32, piece *models.Piece) {
 		rl.NewRectangle(0, 0, float32(tile.Width), -float32(tile.Height)),
 		rl.NewRectangle(x * TILESIZE - 16, y * TILESIZE - 16,
 						float32(tile.Width), float32(tile.Height)),
+		rl.NewVector2(0.0, 0.0),
+		0.0, rl.White,
+	)
+}
+
+func RenderBackground() {
+	var tex = textures[BACKGROUND]
+	rl.DrawTexturePro(tex,
+		rl.NewRectangle(0, 0, float32(tex.Width), float32(tex.Height)),
+		rl.NewRectangle(0, 0, 1000, 1000),
 		rl.NewVector2(0.0, 0.0),
 		0.0, rl.White,
 	)

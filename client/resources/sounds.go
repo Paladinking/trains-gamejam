@@ -22,6 +22,7 @@ func PlaySound(id SoundId) {
 func LoadSounds() {
 	rl.InitAudioDevice()
 
+	sounds[PLACE_TILE] = rl.LoadSound("assets/sfx/arrow.wav")
 	sounds[INVALID_TILE] = rl.LoadSound("assets/sfx/incorrectpalce.wav")
 	sounds[LOBBY_JOIN] = rl.LoadSound("assets/sfx/lobbyjoin.wav")
 }
