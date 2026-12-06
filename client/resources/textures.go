@@ -1,6 +1,9 @@
 package resources
 
 import (
+	"math"
+	"time"
+
 	"github.com/Paladinking/trains-gamejam/common/models"
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -28,6 +31,26 @@ const (
 	PIN_PLUS
 
 	BACKGROUND
+
+	BLUE_TRAIN_V
+	BLUE_TRAIN_H
+	BLUE_WAGON_V
+	BLUE_WAGON_H
+
+	RED_TRAIN_V
+	RED_TRAIN_H
+	RED_WAGON_V
+	RED_WAGON_H
+
+	YELLOW_TRAIN_V
+	YELLOW_TRAIN_H
+	YELLOW_WAGON_V
+	YELLOW_WAGON_H
+
+	GREEN_TRAIN_V
+	GREEN_TRAIN_H
+	GREEN_WAGON_V
+	GREEN_WAGON_H
 )
 
 var textures = map[TextureId]rl.Texture2D{}
@@ -35,6 +58,7 @@ var textures = map[TextureId]rl.Texture2D{}
 var tiles = map[uint32]rl.RenderTexture2D{}
 
 const TILESIZE = 40
+const TRAIN_MOVE_TIME = time.Millisecond * 3600
 
 func LoadTextures() {
 	textures[RAIL_1WAY] = rl.LoadTexture("assets/rail/1way.png")
@@ -58,6 +82,25 @@ func LoadTextures() {
 
 	textures[BACKGROUND] = rl.LoadTexture("assets/back.png")
 
+	textures[BLUE_TRAIN_V] = rl.LoadTexture("assets/BLUE/blueTrain.png")
+	textures[BLUE_TRAIN_H] = rl.LoadTexture("assets/BLUE/blueTrainCooler.png")
+	textures[BLUE_WAGON_V] = rl.LoadTexture("assets/BLUE/blueWagon.png")
+	textures[BLUE_WAGON_H] = rl.LoadTexture("assets/BLUE/blueWagonCooler.png")
+
+	textures[GREEN_TRAIN_V] = rl.LoadTexture("assets/GREEN/greenTrain.png")
+	textures[GREEN_TRAIN_H] = rl.LoadTexture("assets/GREEN/greenTrainCooler.png")
+	textures[GREEN_WAGON_V] = rl.LoadTexture("assets/GREEN/greenWagon.png")
+	textures[GREEN_WAGON_H] = rl.LoadTexture("assets/GREEN/greenWagonCooler.png")
+
+	textures[RED_TRAIN_V] = rl.LoadTexture("assets/RED/redTrain.png")
+	textures[RED_TRAIN_H] = rl.LoadTexture("assets/RED/redTrainCooler.png")
+	textures[RED_WAGON_V] = rl.LoadTexture("assets/RED/redWagon.png")
+	textures[RED_WAGON_H] = rl.LoadTexture("assets/RED/redWagonCooler.png")
+
+	textures[YELLOW_TRAIN_V] = rl.LoadTexture("assets/YELLOW/yellowTrain.png")
+	textures[YELLOW_TRAIN_H] = rl.LoadTexture("assets/YELLOW/yellowTrainCooler.png")
+	textures[YELLOW_WAGON_V] = rl.LoadTexture("assets/YELLOW/yellowWagon.png")
+	textures[YELLOW_WAGON_H] = rl.LoadTexture("assets/YELLOW/yellowWagonCooler.png")
 
 	var pin_plus = textures[PIN_PLUS]
 	var pin_minus = textures[PIN_MINUS]
@@ -336,4 +379,189 @@ func RenderBackground() {
 		rl.NewVector2(0.0, 0.0),
 		0.0, rl.White,
 	)
+}
+
+type trainColor uint8
+
+const (
+	RED trainColor = iota
+	GREEN
+	YELLOW
+	BLUE
+)
+
+func trainTex(ix int, dir models.Direction, color trainColor) rl.Texture2D {
+	if ix == 0 {
+		if dir == models.NORTH || dir == models.SOUTH {
+			switch color {
+			case RED:
+				return textures[RED_TRAIN_V]
+			case YELLOW:
+				return textures[YELLOW_TRAIN_V]
+			case GREEN:
+				return textures[GREEN_TRAIN_V]
+			case BLUE:
+				return textures[BLUE_TRAIN_V]
+			}
+		} else {
+			switch color {
+			case RED:
+				return textures[RED_TRAIN_H]
+			case YELLOW:
+				return textures[YELLOW_TRAIN_H]
+			case GREEN:
+				return textures[GREEN_TRAIN_H]
+			case BLUE:
+				return textures[BLUE_TRAIN_H]
+			}
+		}
+	} else {
+		if dir == models.NORTH || dir == models.SOUTH {
+			switch color {
+			case RED:
+				return textures[RED_WAGON_V]
+			case YELLOW:
+				return textures[YELLOW_WAGON_V]
+			case GREEN:
+				return textures[GREEN_WAGON_V]
+			case BLUE:
+				return textures[BLUE_WAGON_V]
+			}
+		} else {
+			switch color {
+			case RED:
+				return textures[RED_WAGON_H]
+			case YELLOW:
+				return textures[YELLOW_WAGON_H]
+			case GREEN:
+				return textures[GREEN_WAGON_H]
+			case BLUE:
+				return textures[BLUE_WAGON_H]
+			}
+		}
+	}
+	panic("Bad")
+}
+
+func RenderTrain(train *models.Train, stamp time.Time) {
+	var from = func(ix int) models.Direction {
+		if ix == len(train.Parts) - 1 {
+			return train.TailDirection
+		}
+		return models.PosToDir(train.Parts[ix], train.Parts[ix + 1])
+	}
+	var to = func(ix int) models.Direction {
+		if ix == 0 {
+			return train.HeadDirection
+		}
+		return models.PosToDir(train.Parts[ix], train.Parts[ix - 1])
+	}
+	var passed = time.Since(stamp)
+	if (passed >= TRAIN_MOVE_TIME / 2) {
+		var traveled = math.Min((passed - TRAIN_MOVE_TIME / 2).Seconds() / 
+					   ((TRAIN_MOVE_TIME / 2).Seconds()),
+					   1.0)
+		for ix, part := range(train.Parts) {
+			var dir = to(ix)
+			var tex = trainTex(ix, dir, BLUE)
+			switch dir {
+			case models.NORTH:
+				rl.DrawTexturePro(tex,
+					rl.NewRectangle(0, 0, float32(tex.Width), -float32(tex.Height)),
+					rl.NewRectangle(
+						float32(part.X * TILESIZE) - float32(tex.Width) / 2 - 12,
+						float32(part.Y * TILESIZE) - float32(tex.Height) / 2 + 8 - 
+						float32(TILESIZE / 2 * traveled) - TILESIZE / 2,
+						float32(tex.Width * 2), float32(tex.Height * 2),
+					),
+					rl.NewVector2(0.0, 0.0), 0.0, rl.White,
+				)
+			case models.SOUTH:
+				rl.DrawTexturePro(tex,
+					rl.NewRectangle(0, 0, float32(tex.Width), float32(tex.Height)),
+					rl.NewRectangle(
+						float32(part.X * TILESIZE) - float32(tex.Width) / 2 - 12,
+						float32(part.Y * TILESIZE) - float32(tex.Height) / 2 + 8 +
+						float32(TILESIZE / 2 * traveled) - TILESIZE / 2,
+						float32(tex.Width * 2), float32(tex.Height * 2),
+					),
+					rl.NewVector2(0.0, 0.0), 0.0, rl.White,
+				)
+			case models.EAST:
+				rl.DrawTexturePro(tex,
+					rl.NewRectangle(0, 0, float32(tex.Width), float32(tex.Height)),
+					rl.NewRectangle(
+						float32(part.X * TILESIZE) - float32(tex.Width) / 2 - 16 +
+						float32(TILESIZE / 2 * traveled),
+						float32(part.Y * TILESIZE) - float32(tex.Height) / 2 - 12,
+						float32(tex.Width * 2), float32(tex.Height * 2),
+					),
+					rl.NewVector2(0.0, 0.0), 0.0, rl.White,
+				)
+			case models.WEST:
+				rl.DrawTexturePro(tex,
+					rl.NewRectangle(0, 0, -float32(tex.Width), float32(tex.Height)),
+					rl.NewRectangle(
+						float32(part.X * TILESIZE) - float32(tex.Width) / 2 + 16 -
+						float32(TILESIZE / 2 + TILESIZE / 2 * traveled),
+						float32(part.Y * TILESIZE) - float32(tex.Height) / 2 - 12,
+						float32(tex.Width * 2), float32(tex.Height * 2),
+					),
+					rl.NewVector2(0.0, 0.0), 0.0, rl.White,
+				)
+			}
+		}
+	} else {
+		var traveled = passed.Seconds() / (TRAIN_MOVE_TIME / 2).Seconds()
+		for ix, part := range(train.Parts) {
+			var dir = from(ix)
+			var tex = trainTex(ix, dir, BLUE)
+			switch dir {
+			case models.NORTH:
+				rl.DrawTexturePro(tex,
+					rl.NewRectangle(0, 0, float32(tex.Width), float32(tex.Height)),
+					rl.NewRectangle(
+						float32(part.X * TILESIZE) - float32(tex.Width) / 2 - 12,
+						float32(part.Y * TILESIZE) - float32(tex.Height) / 2 + 8 + 
+						float32(TILESIZE / 2 * traveled) - TILESIZE,
+						float32(tex.Width * 2), float32(tex.Height * 2),
+					),
+					rl.NewVector2(0.0, 0.0), 0.0, rl.White,
+				)
+			case models.SOUTH:
+				rl.DrawTexturePro(tex,
+					rl.NewRectangle(0, 0, float32(tex.Width), -float32(tex.Height)),
+					rl.NewRectangle(
+						float32(part.X * TILESIZE) - float32(tex.Width) / 2 - 12,
+						float32(part.Y * TILESIZE) - float32(tex.Height) / 2 + 8 -
+						float32(TILESIZE / 2 * traveled),
+						float32(tex.Width * 2), float32(tex.Height * 2),
+					),
+					rl.NewVector2(0.0, 0.0), 0.0, rl.White,
+				)
+			case models.EAST:
+				rl.DrawTexturePro(tex,
+					rl.NewRectangle(0, 0, -float32(tex.Width), float32(tex.Height)),
+					rl.NewRectangle(
+						float32(part.X * TILESIZE) - float32(tex.Width) / 2 + 16 -
+						float32(TILESIZE / 2 * traveled),
+						float32(part.Y * TILESIZE) - float32(tex.Height) / 2 - 12,
+						float32(tex.Width * 2), float32(tex.Height * 2),
+					),
+					rl.NewVector2(0.0, 0.0), 0.0, rl.White,
+				)
+			case models.WEST:
+				rl.DrawTexturePro(tex,
+					rl.NewRectangle(0, 0, float32(tex.Width), float32(tex.Height)),
+					rl.NewRectangle(
+						float32(part.X * TILESIZE) - float32(tex.Width) / 2 - TILESIZE / 2 - 16 +
+						float32(TILESIZE / 2 * traveled),
+						float32(part.Y * TILESIZE) - float32(tex.Height) / 2 - 12,
+						float32(tex.Width * 2), float32(tex.Height * 2),
+					),
+					rl.NewVector2(0.0, 0.0), 0.0, rl.White,
+				)
+			}
+		}
+	}
 }

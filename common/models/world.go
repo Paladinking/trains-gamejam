@@ -3,6 +3,7 @@ package models
 import (
 	"fmt"
 	"math"
+	"slices"
 	"time"
 )
 
@@ -119,18 +120,25 @@ func NewWorld(size Vec2) *World {
 
 func (self* World) UpdateTrains() bool {
 	if (time.Since(self.LastTrainMove) > TRAIN_MOVE_TIME) {
-		for _, train := range self.Trains {
+		var ix = 0
+		for ix < len(self.Trains) {
+			var train = self.Trains[ix]
+
 			var head = train.Parts[0]
 			var new_head = head.MoveDirection(train.HeadDirection)
 			var head_piece = self.GetAt(new_head)
 			if head_piece == nil {
-				continue
-			}
-			if head_piece.Connections[train.HeadDirection].IsConnected {
-				train.MoveTrain(train.HeadDirection)
+				// Train died
+				self.Trains = slices.Delete(self.Trains, ix, ix + 1)
+				ix--;
 			} else {
-				train.MoveTrain(head_piece.RandomConnected(train.HeadDirection))
+				if head_piece.Connections[train.HeadDirection].IsConnected {
+					train.MoveTrain(train.HeadDirection)
+				} else {
+					train.MoveTrain(head_piece.RandomConnected(train.HeadDirection))
+				}
 			}
+			ix++
 		}
 		self.LastTrainMove = time.Now()
 		return true

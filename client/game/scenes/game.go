@@ -2,7 +2,6 @@ package scenes
 
 import (
 	"log/slog"
-	"math"
 	"time"
 
 	"github.com/Paladinking/trains-gamejam/client/connection"
@@ -156,80 +155,6 @@ func (self *GameScene) Update() {
 	}
 }
 
-func drawTrain(train *models.Train, stamp time.Time) {
-	var from = func(ix int) models.Direction {
-		if ix == len(train.Parts) - 1 {
-			return train.TailDirection
-		}
-		return models.PosToDir(train.Parts[ix], train.Parts[ix + 1])
-	}
-	var to = func(ix int) models.Direction {
-		if ix == 0 {
-			return train.HeadDirection
-		}
-		return models.PosToDir(train.Parts[ix], train.Parts[ix - 1])
-	}
-	var passed = time.Since(stamp)
-	if (passed >= TRAIN_MOVE_TIME / 2) {
-		var traveled = math.Min((passed - TRAIN_MOVE_TIME / 2).Seconds() / 
-					   ((TRAIN_MOVE_TIME / 2).Seconds()),
-					   1.0)
-		for ix, part := range(train.Parts) {
-			var dir = to(ix)
-			switch dir {
-			case models.NORTH:
-				rl.DrawCircle(int32(part.X * TILESIZE) + TILESIZE / 2, 
-							  int32(part.Y * TILESIZE) + TILESIZE / 2 -
-							  int32(TILESIZE / 2 * traveled),
-							  TILESIZE / 8, rl.Red)
-			case models.SOUTH:
-				rl.DrawCircle(int32(part.X * TILESIZE) + TILESIZE / 2, 
-							  int32(part.Y * TILESIZE) + TILESIZE / 2 +
-							  int32(TILESIZE / 2 * traveled),
-							  TILESIZE / 8, rl.Red)
-			case models.EAST:
-				rl.DrawCircle(int32(part.X * TILESIZE) + TILESIZE / 2 +
-							  int32(TILESIZE / 2 * traveled),
-							  int32(part.Y * TILESIZE) + TILESIZE / 2,
-							  TILESIZE / 8, rl.Red)
-			case models.WEST:
-				rl.DrawCircle(int32(part.X * TILESIZE) + TILESIZE / 2 -
-							  int32(TILESIZE / 2 * traveled), 
-							  int32(part.Y * TILESIZE) + TILESIZE / 2,
-							  TILESIZE / 8, rl.Orange)
-			}
-		}
-	} else {
-		var traveled = passed.Seconds() / (TRAIN_MOVE_TIME / 2).Seconds()
-		for ix, part := range(train.Parts) {
-			var dir = from(ix)
-			switch dir {
-			case models.NORTH:
-				rl.DrawCircle(int32(part.X * TILESIZE) + TILESIZE / 2, 
-							  int32(part.Y * TILESIZE) + 
-							  int32(TILESIZE / 2 * traveled),
-							  TILESIZE / 8, rl.Black)
-			case models.SOUTH:
-				rl.DrawCircle(int32(part.X * TILESIZE) + TILESIZE / 2, 
-							  int32(part.Y * TILESIZE) + TILESIZE -  
-							  int32(TILESIZE / 2 * traveled),
-							  TILESIZE / 8, rl.Black)
-			case models.EAST:
-				rl.DrawCircle(int32(part.X * TILESIZE) + 
-							  TILESIZE - int32(TILESIZE / 2 * traveled),
-							  int32(part.Y * TILESIZE) + TILESIZE / 2,
-							  TILESIZE / 8, rl.Black)
-			case models.WEST:
-				rl.DrawCircle(int32(part.X * TILESIZE) +
-							  int32(TILESIZE / 2 * traveled), 
-							  int32(part.Y * TILESIZE) + TILESIZE / 2,
-							  TILESIZE / 8, rl.Black)
-			}
-		}
-	}
-}
-
-
 func (self *GameScene) Draw() {
 	rl.ClearBackground(rl.Green)
 	resources.RenderBackground()
@@ -266,7 +191,7 @@ func (self *GameScene) Draw() {
 	}
 
 	for _, train := range self.world.Trains {
-		drawTrain(train, self.world.LastTrainMove)
+		resources.RenderTrain(train, self.world.LastTrainMove)
 	}
 
 	var cooldown = PIECE_PLACE_COOLDOWN - time.Since(self.last_place)

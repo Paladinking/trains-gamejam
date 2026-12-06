@@ -52,7 +52,7 @@ func CreateLobby(name string) *Lobby {
 	}
 	lobby.World.PlacedPieces[models.Vec2{X: 16, Y: 16}] = piece
 
-	lobby.World.Trains = append(lobby.World.Trains, models.NewTrain(models.Vec2{X: 16, Y: 16}, models.WEST, 3, "none"))
+	lobby.World.Trains = append(lobby.World.Trains, models.NewTrain(models.Vec2{X: 16, Y: 16}, models.SOUTH, 3, "none"))
 
 	go func() {
 		for len(lobby.Players) == 0 {
@@ -66,6 +66,7 @@ func CreateLobby(name string) *Lobby {
 				var evt = models.NewTrainEvent(lobby.World.Trains)
 				lobby.StreamEvent(evt)
 			}
+			time.Sleep(time.Millisecond * 10)
 		}
 		slog.Info("Closing empty lobby", slog.String("Name", name))
 		lobby.End()
