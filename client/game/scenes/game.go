@@ -1,6 +1,7 @@
 package scenes
 
 import (
+	"log/slog"
 	"math"
 	"time"
 
@@ -82,6 +83,30 @@ func (self* GameScene) getClickedPiece() clickedPiece {
 }
 
 func (self *GameScene) Update() {
+	self.conn.Mutex.Lock()
+
+	if (len(self.conn.WorldSync) > 0) {
+		self.world = self.conn.WorldSync[len(self.conn.WorldSync) - 1]
+	}
+	for _, v := range self.conn.Messages {
+		// todo: handle
+		slog.Info("Server message", slog.String("msg", v))
+	}
+	// exhaust
+	clear(self.conn.Messages)
+	self.conn.Messages = self.conn.Messages[:0]
+
+	for _, v := range self.conn.PiecePlacements {
+		if v.Location != nil {
+			self.world.PlacedPieces[*v.Location] = v.Type.Dupe()
+		}
+	}
+
+	clear(self.conn.PiecePlacements)
+	self.conn.PiecePlacements = self.conn.PiecePlacements[:0]
+
+	self.conn.Mutex.Unlock()
+
 	if self.conn.Connection == nil {
 		self.game.PopScene()
 	}
@@ -94,7 +119,10 @@ func (self *GameScene) Update() {
 		var pos = models.Vec2{X: uint32(mouse.X) / TILESIZE, Y: uint32(mouse.Y) / TILESIZE}
 
 		if self.world.CanPlacePieceAt(dragged_piece, pos) {
-			self.world.PlacedPieces[pos] = dragged_piece
+			self.conn.ToPlace <- &connection.PiecePlacementRequest{
+				Location: &pos,
+				Type: dragged_piece,
+			}
 			for ix, p := range self.held_pieces {
 				if p == dragged_piece {
 					self.held_pieces[ix] = models.RandomPiece()
@@ -214,6 +242,7 @@ func drawTrain(train *models.Train, stamp time.Time) {
 }
 
 func drawPiece(piece *models.Piece, x, y int32, color rl.Color) {
+	if piece == nil { return }
 	rl.DrawRectangle(x + TILESIZE / 4, y + TILESIZE / 4, 
 					 TILESIZE - TILESIZE / 2, TILESIZE - TILESIZE / 2, 
 					 color)

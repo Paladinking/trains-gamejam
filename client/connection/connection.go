@@ -14,14 +14,15 @@ import (
 )
 
 type PiecePlacementRequest struct {
-	Location *models.Vec2
-	Piece *models.Piece
+	Location *models.Vec2 `json:"location"`
+	Type *models.Piece `json:"type"`
 }
 
 // The comands that can come from teh 
 var known_events = []string {
 	"connection",
 	"piece_placement",
+	"world_sync",
 }
 
 type ServerConnection struct {
@@ -36,6 +37,9 @@ type ServerConnection struct {
 	// The text messages the server sent
 	Messages []string
 
+	// The world state that was passed
+	WorldSync []*models.World
+
 	ToPlace chan *PiecePlacementRequest
 }
 
@@ -44,7 +48,8 @@ func NewServerConnection() *ServerConnection {
 		Mutex: sync.Mutex{},
 		CancelFunc: nil,
 		PiecePlacements: make([]*PiecePlacementRequest, 0, 10),
-		Messages: make([]string, 0, 10),
+		WorldSync: make([]*models.World, 0, 10),
+		Messages: make([]string, 0, 1),
 		ToPlace: nil,
 	}
 }
@@ -61,8 +66,27 @@ func (self *ServerConnection) Connect(path string) {
 
 	go func() {
 		for req := range self.ToPlace {
-			// todo: finish this
-			_ = req
+			var data = models.PlaceEvent {
+				EventType: "placement_request",
+				Location: *req.Location,
+				Type: *req.Type,
+			}
+			var body, err = json.Marshal(data)
+			if err != nil {
+				slog.Error("Failed to serialize the place request",
+					slog.String("error", err.Error()))	
+				continue
+			}
+
+			if err := c.Write(ctx, websocket.MessageText, body); err != nil {
+				if errors.Is(err, context.Canceled) {
+					// the connection was aboretd
+					return
+				}
+				slog.Error("Failed to send the place request",
+					slog.String("error", err.Error()))	
+				continue
+			}
 		}
 	}()
 
@@ -105,6 +129,7 @@ func (self *ServerConnection) Connect(path string) {
 
 			switch ev_type {
 				case "connection":
+					slog.Info("Got a new player connected")
 					handle_connection_msg(body, func(s string) {
 						self.Mutex.Lock()
 						defer self.Mutex.Unlock()
@@ -112,11 +137,20 @@ func (self *ServerConnection) Connect(path string) {
 						self.Messages = append(self.Messages, s)
 					})
 				case "piece_placement":
+					slog.Info("Got a new piece placement request")
 					handle_placement_event(body, func(ppr *PiecePlacementRequest) {
 						self.Mutex.Lock()
 						defer self.Mutex.Unlock()
 
 						self.PiecePlacements = append(self.PiecePlacements, ppr)
+					})
+				case "world_sync":
+					slog.Info("Got a new world sync request")
+					handle_world_sync(body, func(wse *models.WorldSyncEvent) {
+						self.Mutex.Lock()
+						defer self.Mutex.Unlock()
+
+						self.WorldSync = append(self.WorldSync, wse.PlacedTiles)
 					})
 			}
 		}
@@ -161,6 +195,18 @@ func handle_placement_event(data []byte, add_ev func(*PiecePlacementRequest)) {
 
 	if err := json.Unmarshal(data, &parsed); err != nil {
 		slog.Warn("Failed to parse the piece placement request",
+			slog.String("error", err.Error()))
+		return
+	}
+
+	add_ev(&parsed)
+}
+
+func handle_world_sync(data []byte, add_ev func(*models.WorldSyncEvent)) {
+	var parsed = models.WorldSyncEvent{}
+
+	if err := json.Unmarshal(data, &parsed); err != nil {
+		slog.Warn("Failed to parse the world sync request",
 			slog.String("error", err.Error()))
 		return
 	}

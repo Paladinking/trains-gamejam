@@ -18,8 +18,10 @@ func main() {
 
 	for !rl.WindowShouldClose() {
 		game.Update()
+		rl.BeginDrawing()
 		rl.ClearBackground(rl.SkyBlue)
 		game.Draw()
+		rl.DrawFPS(0, 0)
 		rl.EndDrawing()
 	}
 
