@@ -268,7 +268,7 @@ func (self *GameScene) Draw() {
 	cooldown = PIECE_RANDOM_COOLDOWN - time.Since(self.last_random)
 	if cooldown > 0 {
 		var w = int32((cooldown.Seconds() / PIECE_PLACE_COOLDOWN.Seconds()) * 100.0)
-		rl.DrawRectangle(10, 900, w, 60, rl.Orange)
+		rl.DrawRectangle(150, 900, w, 60, rl.Orange)
 	}
 
 	resources.RenderMyIcon(self.players[self.username])
