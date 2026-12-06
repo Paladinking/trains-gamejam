@@ -14,8 +14,6 @@ import (
 const TILESIZE = 40
 const PIECE_PLACE_COOLDOWN = time.Millisecond * 1500
 const HAND_PIECE_COUNT = 6
-
-
 const TRAIN_MOVE_TIME = time.Millisecond * 1000
 
 type GameScene struct {
@@ -68,8 +66,8 @@ type clickedPiece struct {
 func (self* GameScene) getClickedPiece() clickedPiece {
 	var mouse = rl.GetMousePosition()
 	for i, piece := range self.held_pieces {
-		var x float32 = float32(50 + int32(i) * (TILESIZE + 20))
-		var y float32 = 750
+		var x float32 = 255 + float32(i) * (TILESIZE + 50)
+		var y float32 = 875
 		if (mouse.X >= x && mouse.Y >= y && 
 			mouse.X < x + TILESIZE && mouse.Y < y + TILESIZE) {
 				return clickedPiece{ix: i, piece: piece};
@@ -170,6 +168,24 @@ func (self *GameScene) Update() {
 	}
 }
 
+func (self *GameScene) draw_hand() {
+	resources.RenderPieceHolder(0.6)
+
+	for i, piece := range self.held_pieces {
+		var x int32 = 255 + int32(i) * (TILESIZE + 50)
+		var y int32 = 875
+
+		if piece == self.dragged_piece {
+			continue
+		}
+
+		resources.RenderPiece(float32(x) / TILESIZE, float32(y) / TILESIZE,
+							  piece)
+		resources.RenderRail(float32(x) / TILESIZE, float32(y) / TILESIZE,
+							  piece)
+	}
+}
+
 func (self *GameScene) Draw() {
 	rl.ClearBackground(rl.Green)
 	resources.RenderBackground()
@@ -200,20 +216,7 @@ func (self *GameScene) Draw() {
 		resources.RenderRail(float32(x), float32(y), self.dragged_piece)
 	}
 
-
-	for i, piece := range self.held_pieces {
-		var x int32 = 50 + int32(i) * (TILESIZE + 20)
-		var y int32 = 750
-
-		if piece == self.dragged_piece {
-			continue
-		}
-
-		resources.RenderPiece(float32(x) / TILESIZE, float32(y) / TILESIZE,
-							  piece)
-		resources.RenderRail(float32(x) / TILESIZE, float32(y) / TILESIZE,
-							  piece)
-	}
+	self.draw_hand()
 
 	for _, train := range self.world.Trains {
 		var color, exist = self.players[train.Player]

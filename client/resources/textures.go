@@ -52,6 +52,13 @@ const (
 	GREEN_BASE
 
 	EMPTY_BASE
+
+	BTN_BACKGROUND
+	LARGE_BTN_BACKGROUND
+	LARGE_BTN_BACKGROUND_PRESSED
+	GAME_NAME
+
+	PIECE_HOLDER
 )
 
 var textures = map[TextureId]rl.Texture2D{}
@@ -60,7 +67,7 @@ var tiles = map[uint32]rl.RenderTexture2D{}
 var bases = map[models.PlayerColor]rl.RenderTexture2D{}
 
 const TILESIZE = 40
-const TRAIN_MOVE_TIME = time.Millisecond * 3600
+const TRAIN_MOVE_TIME = time.Millisecond * 1000
 
 func LoadTextures() {
 	textures[RAIL_1WAY] = rl.LoadTexture("assets/rail/1way.png")
@@ -78,6 +85,11 @@ func LoadTextures() {
 	textures[PIN_PLUS] = rl.LoadTexture("assets/tiles/pinPlus.png")
 
 	textures[BACKGROUND] = rl.LoadTexture("assets/back.png")
+	textures[BTN_BACKGROUND] = rl.LoadTexture("assets/buttonLarge.png")
+	textures[LARGE_BTN_BACKGROUND] = rl.LoadTexture("assets/extraLargeButton.png")
+	textures[LARGE_BTN_BACKGROUND_PRESSED] = rl.LoadTexture("assets/extraLargeButtonPressed.png")
+	textures[GAME_NAME] = rl.LoadTexture("assets/gameName.png")
+	textures[PIECE_HOLDER] = rl.LoadTexture("assets/puzzleHolder.png")
 
 	textures[BLUE_TRAIN_V] = rl.LoadTexture("assets/BLUE/blueTrain.png")
 	textures[BLUE_TRAIN_H] = rl.LoadTexture("assets/BLUE/blueTrainCooler.png")
@@ -617,4 +629,54 @@ func RenderBase(x, y float32, color models.PlayerColor) {
 		rl.NewVector2(0.0, 0.0),
 		0.0, rl.White,
 	)
+}
+
+func RenderButtonBackground(target rl.Rectangle, isPressed bool) {
+	var tex = textures[LARGE_BTN_BACKGROUND]
+	if isPressed {
+		tex = textures[LARGE_BTN_BACKGROUND_PRESSED]
+	}
+	rl.DrawTexturePro(tex,
+	    // magic numbers are offsets bc btn texture is weird
+		rl.NewRectangle(
+			0, 37,
+			float32(tex.Width),
+			float32(tex.Height) - (35 * 2),
+		),
+		target,
+		rl.Vector2Zero(), 0.0, 
+		rl.White)
+}
+
+
+func RenderGameName(target rl.Rectangle) {
+	var tex = textures[GAME_NAME]
+	rl.DrawTexturePro(tex,
+	    // magic numbers are offsets bc btn texture is weird
+		rl.NewRectangle(
+			0, 0, float32(tex.Width), float32(tex.Height),
+		),
+		target,
+		rl.Vector2Zero(), 0.0, 
+		rl.White)
+}
+
+// scale relative to full width
+func RenderPieceHolder(scale float32) {
+	var tex = textures[PIECE_HOLDER]
+
+	var trg_width = float32(rl.GetScreenWidth()) * scale
+	var trg_height = (trg_width / float32(tex.Width)) * float32(tex.Height)
+	var target = rl.Rectangle {
+		X: (float32(rl.GetScreenWidth()) - trg_width) / 2,
+		Y: float32(rl.GetScreenHeight()) - trg_height,
+		Width: trg_width,
+		Height: trg_height,
+	}
+
+	rl.DrawTexturePro(tex,
+		rl.NewRectangle(0, 0, float32(tex.Width), float32(tex.Height)),
+		target,
+		rl.Vector2Zero(), 0.0, 
+		rl.White)
 }
