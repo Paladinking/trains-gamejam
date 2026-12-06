@@ -1,3 +1,4 @@
 client/web/
 client/client
 :w
+settings.json

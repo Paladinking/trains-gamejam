@@ -17,8 +17,8 @@ func main() {
 	resources.LoadFonts()
 
 	var game = game.NewGame(&game.GameState {
-		// Api_URL: "http://192.168.110.109:1337",
-		Api_URL: "http://localhost:1337",
+		Api_URL: "http://192.168.110.109:1337",
+		// Api_URL: "http://localhost:1337",
 	})
 
 	game.AddScene(scenes.NewMainMenu(game))

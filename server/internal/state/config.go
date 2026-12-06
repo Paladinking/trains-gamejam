@@ -20,7 +20,7 @@ func (self *Config) Validate() error {
 
 var defaultConfig = Config {
 	ServerConfig: ServerConfig {
-		Address: "localhost:8080",
+		Address: "localhost:1337",
 	},
 }
 
