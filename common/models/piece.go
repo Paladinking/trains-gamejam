@@ -12,6 +12,7 @@ const (
 	EAST
 	SOUTH
 	WEST
+	UP
 )
 
 // used to check if two pieces can connect
@@ -95,6 +96,13 @@ func RandomPiece() *Piece {
 	var r = uint16(rand.Intn(0x100))
 	for bits.OnesCount16(r & 0xf0) == 1 {
 		r = uint16(rand.Intn(0x100))
+	}
+	if bits.OnesCount16(r & 0xf0) != 2 {
+		// Make peices with not 2 connections a bit rarer
+	 	r = uint16(rand.Intn(0x100))
+		for bits.OnesCount16(r & 0xf0) == 1 {
+			r = uint16(rand.Intn(0x100))
+		}
 	}
 
 	return NewPiece(

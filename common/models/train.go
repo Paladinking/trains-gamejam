@@ -15,7 +15,6 @@ func NewTrain(head Vec2, dir Direction, length uint,
 	var parts = []Vec2{head}
 
 	for range(length - 1) {
-		head = head.MoveDirection(opposite_direction[dir])
 		parts = append(parts, head)
 	}
 	return &Train{

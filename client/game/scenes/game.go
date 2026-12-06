@@ -134,7 +134,7 @@ func (self *GameScene) Update() {
 		self.dragged_piece = nil
 
 		var mouse = rl.GetMousePosition()
-		var pos = models.Vec2{X: uint32(mouse.X) / TILESIZE, Y: uint32(mouse.Y) / TILESIZE}
+		var pos = models.Vec2{X: int32(mouse.X) / TILESIZE, Y: int32(mouse.Y) / TILESIZE}
 
 		if self.world.CanPlacePieceAt(dragged_piece, pos) && !self.is_on_cooldown() {
 			self.conn.ToPlace <- &connection.PiecePlacementRequest{

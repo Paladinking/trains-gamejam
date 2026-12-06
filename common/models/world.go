@@ -8,8 +8,8 @@ import (
 )
 
 type Vec2 struct {
-	X uint32 `json:"x"`
-	Y uint32 `json:"y"`
+	X int32 `json:"x"`
+	Y int32 `json:"y"`
 }
 
 func PosToDir(p1, p2 Vec2) Direction {
@@ -27,7 +27,7 @@ func PosToDir(p1, p2 Vec2) Direction {
 	if dy < 0 {
 		return SOUTH
 	}
-	panic("Positions are equal")
+	return UP
 }
 
 func (self *Vec2) MoveDirection(dir Direction) Vec2 {
@@ -50,13 +50,13 @@ func (self *Vec2) MoveDirectionSafe(dir Direction) (Vec2, error) {
 		if self.Y == 0 { return Vec2{}, fmt.Errorf("Out of bounds") }
 		return Vec2{ X: self.X, Y: self.Y - 1 }, nil
 	case SOUTH:
-		if self.Y == math.MaxUint32 { return Vec2{}, fmt.Errorf("Out of bounds") }
+		if self.Y == math.MaxInt32 { return Vec2{}, fmt.Errorf("Out of bounds") }
 		return Vec2{ X: self.X, Y: self.Y + 1 }, nil
 	case WEST:
 		if self.X == 0 { return Vec2{}, fmt.Errorf("Out of bounds") }
 		return Vec2{ X: self.X - 1, Y: self.Y }, nil
 	case EAST:
-		if self.X == math.MaxUint32 { return Vec2{}, fmt.Errorf("Out of bounds") }
+		if self.X == math.MaxInt32 { return Vec2{}, fmt.Errorf("Out of bounds") }
 		return Vec2{ X: self.X + 1, Y: self.Y }, nil
 	}
 

@@ -2,6 +2,7 @@ package lobby
 
 import (
 	"log/slog"
+	"math/rand"
 	"sync"
 	"time"
 	"trains-server/internal/utils"
@@ -32,6 +33,25 @@ func GetLobbyViews() []*models.LobbyView {
 
 func CreateNamedLobby() *Lobby {
 	return CreateLobby(utils.GenerateName())
+}
+
+func (self *Lobby)trainDirection(pos models.Vec2) models.Direction {
+
+	var directions = []models.Direction{}
+
+	for _, dir := range []models.Direction{models.NORTH, models.SOUTH,
+										models.EAST, models.WEST} {
+		var p = pos.MoveDirection(dir)
+		if self.World.GetAt(p) != nil {
+			directions = append(directions, dir)
+		}
+	}
+	if len(directions) == 0 {
+		directions = []models.Direction{models.NORTH, models.EAST,
+									    models.SOUTH, models.WEST}
+	}
+	var r = rand.Intn(len(directions))
+	return directions[r]
 }
 
 func CreateLobby(name string) *Lobby {
@@ -105,7 +125,8 @@ func CreateLobby(name string) *Lobby {
 						}
 						slog.Info("Respawning train for", slog.String("player", base.Player))
 						has_train = true
-						var train = models.NewTrain(pos, models.EAST, 3, p)
+						var dir = lobby.trainDirection(pos)
+						var train = models.NewTrain(pos, dir, 3, p)
 						lobby.World.Trains = append(lobby.World.Trains, train)
 						break
 					}
@@ -121,7 +142,8 @@ func CreateLobby(name string) *Lobby {
 						})
 						base.Player = p
 						slog.Info("Claiming base for", slog.String("player", base.Player))
-						var train = models.NewTrain(pos, models.EAST, 3, p)
+						var dir = lobby.trainDirection(pos)
+						var train = models.NewTrain(pos, dir, 3, p)
 						lobby.World.Trains = append(lobby.World.Trains, train)
 						break
 					}
