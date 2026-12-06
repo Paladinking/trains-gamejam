@@ -141,6 +141,22 @@ func (self *GameScene) Update() {
 		self.game.PopScene()
 	}
 
+	var bases = map[string]bool{}
+	for _, base := range self.world.Bases {
+		bases[base.Player] = true
+	}
+	if len(bases) == 1 {
+		var winner_name string
+		for name := range bases {
+			winner_name = name
+		}
+		var winner, exist = self.players[winner_name]
+		if exist {
+			var won = winner_name == self.username
+			self.game.AddScene(NewWinScene(self.game, winner, won))
+		}
+	}
+
 	if (!rl.IsMouseButtonDown(rl.MouseButtonLeft) && self.dragged_piece != nil) {
 		var dragged_piece = self.dragged_piece
 		self.dragged_piece = nil
