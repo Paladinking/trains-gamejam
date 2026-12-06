@@ -35,6 +35,8 @@ type ServerConnection struct {
 	
 	// The text messages the server sent
 	Messages []string
+
+	ToPlace chan *PiecePlacementRequest
 }
 
 func NewServerConnection() *ServerConnection {
@@ -43,10 +45,12 @@ func NewServerConnection() *ServerConnection {
 		CancelFunc: nil,
 		PiecePlacements: make([]*PiecePlacementRequest, 0, 10),
 		Messages: make([]string, 0, 10),
+		ToPlace: nil,
 	}
 }
 
 func (self *ServerConnection) Connect(path string) {
+	self.ToPlace = make(chan *PiecePlacementRequest, 30)
 	var ctx, cancel = context.WithCancel(context.Background())
 	var c, _, err = websocket.Dial(ctx, path, nil)
 
@@ -56,6 +60,13 @@ func (self *ServerConnection) Connect(path string) {
 	}
 
 	go func() {
+		for req := range self.ToPlace {
+			// todo: finish this
+			_ = req
+		}
+	}()
+
+	go func() {
 		defer func() {
 			self.Mutex.Lock()
 			defer self.Mutex.Unlock()
@@ -63,6 +74,7 @@ func (self *ServerConnection) Connect(path string) {
 			self.Connection.Close(websocket.StatusNormalClosure, "Disconnected")
 			self.Connection.CloseNow()
 			self.Connection = nil
+			close(self.ToPlace)
 		}()
 
 		for {
