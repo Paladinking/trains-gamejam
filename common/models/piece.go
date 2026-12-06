@@ -105,3 +105,24 @@ func (self *Piece) RandomConnected(moving Direction) Direction {
 	}
 	panic("Unreachable")
 }
+
+
+func (self *Piece) Rotate(clockwise bool) {
+	var new_connections map[Direction]SideType
+	if (clockwise) {
+		new_connections = map[Direction]SideType{
+			NORTH: self.Connections[WEST],
+			EAST:  self.Connections[NORTH],
+			SOUTH: self.Connections[EAST],
+			WEST:  self.Connections[SOUTH],
+		}
+	} else {
+		new_connections = map[Direction]SideType{
+			NORTH: self.Connections[EAST],
+			EAST:  self.Connections[SOUTH],
+			SOUTH: self.Connections[WEST],
+			WEST:  self.Connections[NORTH],
+		}
+	}
+	self.Connections = new_connections
+}

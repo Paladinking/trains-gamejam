@@ -104,6 +104,13 @@ func (self *GameScene) Update() {
 			self.last_place = time.Now()
 		}
 	}
+
+	if (rl.IsKeyPressed(rl.KeyQ) && self.dragged_piece != nil) {
+		self.dragged_piece.Rotate(true)
+	} else if (rl.IsKeyPressed(rl.KeyE) && self.dragged_piece != nil) {
+		self.dragged_piece.Rotate(false)
+	}
+
 	if (rl.IsMouseButtonPressed(rl.MouseButtonLeft) &&
 		self.dragged_piece == nil) {
 		self.dragged_piece = self.getClickedPiece().piece
