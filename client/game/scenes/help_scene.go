@@ -28,6 +28,13 @@ const help = `
 	is no penalty but it will take some time for
 	it to reappear.
 
+	You drag and drop pieces on the field to put
+	them. If you right-click one, you can reroll
+	it. All those action can be done with some 
+	cooldown indicated on top of the screen.
+	You can also rotate the piece you are holding
+	for free by pressing 'e' key.
+
 	This game was made for the Mini Jam 225 game
 	jam. Hope you enjoy!
 `
