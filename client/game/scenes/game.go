@@ -111,6 +111,9 @@ func (self *GameScene) Update() {
 	self.conn.PiecePlacements = self.conn.PiecePlacements[:0]
 
 	for _, v := range self.conn.TrainMovements {
+		if len(v) > len(self.world.Trains) {
+			resources.PlaySound(resources.TRAIN_DEPART)
+		}
 		self.world.Trains = v
 		self.world.LastTrainMove = time.Now()
 	}

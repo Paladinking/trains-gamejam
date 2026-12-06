@@ -10,6 +10,7 @@ const (
 	PLACE_TILE SoundId = iota
 	INVALID_TILE
 	LOBBY_JOIN
+	TRAIN_DEPART
 )
 
 var sounds = map[SoundId]rl.Sound{}
@@ -25,4 +26,5 @@ func LoadSounds() {
 	sounds[PLACE_TILE] = rl.LoadSound("assets/sfx/arrow.wav")
 	sounds[INVALID_TILE] = rl.LoadSound("assets/sfx/incorrectpalce.wav")
 	sounds[LOBBY_JOIN] = rl.LoadSound("assets/sfx/lobbyjoin.wav")
+	sounds[TRAIN_DEPART] = rl.LoadSound("assets/sfx/traindeparting.wav")
 }
