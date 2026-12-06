@@ -39,6 +39,11 @@ type SideType struct {
 
 // TODO: maybe move this to the flag array? It's 2026 who tf cares
 
+// the map-addressable key
+type PieceKey struct {
+	sides uint8
+}
+
 // The piece that can be placed in the world
 type Piece struct {
 	Owner string `json:"owner"`
@@ -53,6 +58,24 @@ func NewPiece(n, e, s, w SideType) *Piece {
 			SOUTH: s,
 			WEST:  w,
 		},
+	}
+}
+
+func (self *Piece) getKey() PieceKey {
+	var sides uint8 = 0
+	var bit = func(data bool) uint8 {
+		if data { return 1 } 
+		return 0
+	}
+
+	for i, v := range AllDirections {
+		var side = self.Connections[v]
+		sides = sides | bit(side.IsConnected) << i * 2
+		sides = sides | bit(side.IsFemale) << ((i * 2) + 1)
+	}
+
+	return PieceKey{
+		sides: sides,
 	}
 }
 
