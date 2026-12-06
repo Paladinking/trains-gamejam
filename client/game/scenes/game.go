@@ -270,6 +270,8 @@ func (self *GameScene) Draw() {
 		var w = int32((cooldown.Seconds() / PIECE_PLACE_COOLDOWN.Seconds()) * 100.0)
 		rl.DrawRectangle(10, 900, w, 60, rl.Orange)
 	}
+
+	resources.RenderMyIcon(self.players[self.username])
 }
 
 func (self *GameScene) IsTransparent() bool {

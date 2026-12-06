@@ -61,6 +61,11 @@ const (
 	GAME_NAME
 
 	PIECE_HOLDER
+
+	ICON_RED
+	ICON_BLUE
+	ICON_YELLOW
+	ICON_GREEN
 )
 
 var textures = map[TextureId]rl.Texture2D{}
@@ -121,6 +126,11 @@ func LoadTextures() {
 	textures[YELLOW_WAGON_V] = rl.LoadTexture("assets/YELLOW/yellowWagon.png")
 	textures[YELLOW_WAGON_H] = rl.LoadTexture("assets/YELLOW/yellowWagonCooler.png")
 	textures[YELLOW_BASE] = rl.LoadTexture("assets/rail/baseYellow.png")
+	
+	textures[ICON_RED] = rl.LoadTexture("assets/icons/redSmall.png")
+	textures[ICON_BLUE] = rl.LoadTexture("assets/icons/blueSmall.png")
+	textures[ICON_YELLOW] = rl.LoadTexture("assets/icons/yellowSmall.png")
+	textures[ICON_GREEN] = rl.LoadTexture("assets/icons/greenSmall.png")
 
 	textures[EMPTY_BASE] = rl.LoadTexture("assets/baseEmpty.png")
 
@@ -700,6 +710,34 @@ func RenderPieceHolder(scale float32) {
 
 	rl.DrawTexturePro(tex,
 		rl.NewRectangle(0, 0, float32(tex.Width), float32(tex.Height)),
+		target,
+		rl.Vector2Zero(), 0.0, 
+		rl.White)
+}
+
+func RenderMyIcon(color models.PlayerColor) {
+	var tex = textures[ICON_RED]
+	switch color {
+		case models.BLUE:
+			tex = textures[ICON_BLUE]
+		case models.GREEN:
+			tex = textures[ICON_GREEN]
+		case models.YELLOW:
+			tex = textures[ICON_YELLOW]
+	}
+
+	var w = tex.Width - 60
+	var h = tex.Height
+
+	var target = rl.Rectangle {
+		X: 0,
+		Y: float32(rl.GetScreenHeight() - 100),
+		Height: 100,
+		Width: float32(100 * h / w),
+	}
+
+	rl.DrawTexturePro(tex,
+		rl.NewRectangle(31, 34, float32(tex.Width) - (12), float32(tex.Height) - (34 * 2)),
 		target,
 		rl.Vector2Zero(), 0.0, 
 		rl.White)
