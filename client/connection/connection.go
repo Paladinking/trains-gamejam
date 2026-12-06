@@ -26,6 +26,16 @@ var known_events = []string {
 	"trains",
 }
 
+type WorldStruct struct {
+	World *models.World
+	Players map[string]models.PlayerColor
+}
+
+type NewConnection struct {
+	Name string
+	Color models.PlayerColor
+}
+
 type ServerConnection struct {
 	Mutex sync.Mutex
 	CancelFunc context.CancelFunc
@@ -36,12 +46,14 @@ type ServerConnection struct {
 	PiecePlacements []*PiecePlacementRequest
 
 	TrainMovements [][]*models.Train
+
+	ClaimedBasees []*models.ClaimedBase
 	
 	// The text messages the server sent
-	Messages []string
+	Connections []NewConnection
 
 	// The world state that was passed
-	WorldSync []*models.World
+	WorldSync []*WorldStruct
 
 	ToPlace chan *PiecePlacementRequest
 }
@@ -51,8 +63,8 @@ func NewServerConnection() *ServerConnection {
 		Mutex: sync.Mutex{},
 		CancelFunc: nil,
 		PiecePlacements: make([]*PiecePlacementRequest, 0, 10),
-		WorldSync: make([]*models.World, 0, 10),
-		Messages: make([]string, 0, 1),
+		WorldSync: make([]*WorldStruct, 0, 10),
+		Connections: make([]NewConnection, 0, 1),
 		ToPlace: nil,
 	}
 }
@@ -133,11 +145,13 @@ func (self *ServerConnection) Connect(path string) {
 			switch ev_type {
 				case "connection":
 					slog.Info("Got a new player connected")
-					handle_connection_msg(body, func(s string) {
+					handle_connection_msg(body, func(s *models.ConnectEvent) {
 						self.Mutex.Lock()
 						defer self.Mutex.Unlock()
 
-						self.Messages = append(self.Messages, s)
+						self.Connections = append(self.Connections, 
+							NewConnection{Name: s.Name, Color: s.Color,
+						})
 					})
 				case "piece_placement":
 					slog.Info("Got a new piece placement request")
@@ -153,8 +167,11 @@ func (self *ServerConnection) Connect(path string) {
 						self.Mutex.Lock()
 						defer self.Mutex.Unlock()
 
-						self.WorldSync = append(self.WorldSync, 
-												wse.PlacedTiles.ToWorld())
+						var world = wse.PlacedTiles.ToWorld()
+						var sync = &WorldStruct{World: world, 
+											   Players: wse.Players}
+
+						self.WorldSync = append(self.WorldSync, sync)
 					})
 				case "trains":
 					slog.Info("Got a new train update")
@@ -162,6 +179,12 @@ func (self *ServerConnection) Connect(path string) {
 						self.Mutex.Lock()
 						defer self.Mutex.Unlock()
 						self.TrainMovements = append(self.TrainMovements, evt.Trains)
+
+						if len(evt.ClaimedBases) > 0 {
+							for _, base := range evt.ClaimedBases {
+								self.ClaimedBasees = append(self.ClaimedBasees, base)
+							}
+						}
 					})
 			}
 		}
@@ -187,10 +210,8 @@ func get_event_type(data []byte) (string, error) {
 	return descriptor.EventType, nil
 }
 
-func handle_connection_msg(data []byte, add_msg func(string)) {
-	var parsed = struct {
-		Name string `json:"name"`
-	}{}
+func handle_connection_msg(data []byte, add_msg func(*models.ConnectEvent)) {
+	var parsed = models.ConnectEvent{}
 
 	if err := json.Unmarshal(data, &parsed); err != nil {
 		slog.Warn("Failed to parse the connection message",
@@ -198,7 +219,7 @@ func handle_connection_msg(data []byte, add_msg func(string)) {
 		return
 	}
 
-	add_msg(fmt.Sprintf("The player '%s' has joined", parsed.Name))
+	add_msg(&parsed)
 }
 
 func handle_placement_event(data []byte, add_ev func(*PiecePlacementRequest)) {

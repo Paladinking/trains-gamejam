@@ -16,11 +16,12 @@ const PIECE_PLACE_COOLDOWN = time.Millisecond * 1500
 const HAND_PIECE_COUNT = 6
 
 
-const TRAIN_MOVE_TIME = time.Millisecond * 3600
+const TRAIN_MOVE_TIME = time.Millisecond * 1000
 
 type GameScene struct {
 	game *game.Game
 	world *models.World
+	players map[string]models.PlayerColor
 
 	held_pieces [HAND_PIECE_COUNT]*models.Piece
 	dragged_piece *models.Piece
@@ -81,19 +82,21 @@ func (self *GameScene) Update() {
 	self.conn.Mutex.Lock()
 
 	if (len(self.conn.WorldSync) > 0) {
-		self.world = self.conn.WorldSync[len(self.conn.WorldSync) - 1]
+		var lastSync = self.conn.WorldSync[len(self.conn.WorldSync)-1]
+		self.world = lastSync.World
+		self.players = lastSync.Players
 		self.world.LastTrainMove = time.Now()
 	}
 	clear(self.conn.WorldSync)
 	self.conn.WorldSync = self.conn.WorldSync[:0]
 
-	for _, v := range self.conn.Messages {
-		// todo: handle
-		slog.Info("Server message", slog.String("msg", v))
+	for _, v := range self.conn.Connections {
+		self.players[v.Name] = v.Color
+		slog.Info("Player joined", slog.String("player", v.Name))
 	}
 	// exhaust
-	clear(self.conn.Messages)
-	self.conn.Messages = self.conn.Messages[:0]
+	clear(self.conn.Connections)
+	self.conn.Connections = self.conn.Connections[:0]
 
 	for _, v := range self.conn.PiecePlacements {
 		if v.Location != nil {
@@ -111,6 +114,12 @@ func (self *GameScene) Update() {
 	}
 	clear(self.conn.TrainMovements)
 	self.conn.TrainMovements = self.conn.TrainMovements[:0]
+
+	for _, v := range self.conn.ClaimedBasees {
+		self.world.Bases[v.Position].Player = v.Player
+	}
+	clear(self.conn.ClaimedBasees)
+	self.conn.ClaimedBasees = self.conn.ClaimedBasees[:0]
 
 	self.conn.Mutex.Unlock()
 
@@ -168,7 +177,17 @@ func (self *GameScene) Draw() {
 	for pos, piece := range self.world.PlacedPieces {
 		resources.RenderPiece(float32(pos.X), float32(pos.Y), piece)
 	}
+	for pos, base := range self.world.Bases {
+		var color, exist = self.players[base.Player]
+		if !exist {
+			color = models.NONE
+		}
+		resources.RenderBase(float32(pos.X), float32(pos.Y), color)
+	}
 	for pos, piece := range self.world.PlacedPieces {
+		if self.world.Bases[pos] != nil {
+			continue
+		}
 		resources.RenderRail(float32(pos.X), float32(pos.Y), piece)
 	}
 
@@ -197,7 +216,11 @@ func (self *GameScene) Draw() {
 	}
 
 	for _, train := range self.world.Trains {
-		resources.RenderTrain(train, self.world.LastTrainMove)
+		var color, exist = self.players[train.Player]
+		if !exist {
+			color = models.BLUE
+		}
+		resources.RenderTrain(train, self.world.LastTrainMove, color)
 	}
 
 	var cooldown = PIECE_PLACE_COOLDOWN - time.Since(self.last_place)

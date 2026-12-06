@@ -63,14 +63,18 @@ func (self *Vec2) MoveDirectionSafe(dir Direction) (Vec2, error) {
 	return Vec2{}, fmt.Errorf("unexpected direction")
 }
 
-const TRAIN_MOVE_TIME = time.Millisecond * 3600
+const TRAIN_MOVE_TIME = time.Millisecond * 1000
+
+type Base struct {
+	Player string `json:"player"`
+}
 
 type World struct {
-	Size Vec2 `json:"size"`
-	PlacedPieces map[Vec2]*Piece `json:"placed_pieces"`
-	Trains []*Train `json:"trains"`
-
-	LastTrainMove time.Time `json:"-"`
+	Size Vec2
+	PlacedPieces map[Vec2]*Piece
+	Trains []*Train
+	Bases map[Vec2]*Base
+	LastTrainMove time.Time
 }
 
 type PlacedPiece struct {
@@ -78,9 +82,15 @@ type PlacedPiece struct {
 	Piece *Piece `json:"piece"`
 }
 
+type PlacedBase struct {
+	Position Vec2 `json:"position"`
+	Player string `json:"player"`
+}
+
 type WorldView struct {
 	Size Vec2 `json:"size"`
 	PlacedPieces []PlacedPiece `json:"placed_pieces"`
+	Bases []PlacedBase `json:"bases"`
 	Trains []*Train `json:"trains"`
 }
 
@@ -89,10 +99,15 @@ func (self* WorldView) ToWorld() *World {
 	for _, piece := range self.PlacedPieces {
 		placed[piece.Position] = piece.Piece
 	}
+	var bases = map[Vec2]*Base{}
+	for _, base := range self.Bases {
+		bases[base.Position] = &Base{Player: base.Player}
+	}
 	return &World {
 		Size: self.Size,
 		PlacedPieces: placed,
 		Trains: self.Trains,
+		Bases: bases,
 		LastTrainMove: time.Now(),
 	}
 }
@@ -102,10 +117,15 @@ func (self* World) ToView() *WorldView {
 	for pos, piece := range self.PlacedPieces {
 		placed = append(placed, PlacedPiece{Position: pos, Piece: piece})
 	}
+	var bases = []PlacedBase{}
+	for pos, base := range self.Bases {
+		bases = append(bases, PlacedBase{Position: pos, Player: base.Player})
+	}
 	return &WorldView {
 		Size: self.Size,
 		PlacedPieces: placed,
 		Trains: self.Trains,
+		Bases: bases,
 	}
 }
 
@@ -115,35 +135,46 @@ func NewWorld(size Vec2) *World {
 		PlacedPieces: make(map[Vec2]*Piece),
 		Trains: []*Train{},
 		LastTrainMove: time.Now(),
+		Bases: make(map[Vec2]*Base),
 	}
 }
 
-func (self* World) UpdateTrains() bool {
-	if (time.Since(self.LastTrainMove) > TRAIN_MOVE_TIME) {
-		var ix = 0
-		for ix < len(self.Trains) {
-			var train = self.Trains[ix]
+func (self* World) AddBase(pos Vec2, player string) {
+	var base = Base{Player: player}
 
-			var head = train.Parts[0]
-			var new_head = head.MoveDirection(train.HeadDirection)
-			var head_piece = self.GetAt(new_head)
-			if head_piece == nil {
-				// Train died
-				self.Trains = slices.Delete(self.Trains, ix, ix + 1)
-				ix--;
+	var side = SideType{IsConnected: true, IsFemale: false}
+	var piece = NewPiece(side, side, side, side)
+
+	self.PlacedPieces[pos] = piece
+	self.Bases[pos] = &base
+} 
+
+func (self* World) ShouldUpdateTrains() bool {
+	return time.Since(self.LastTrainMove) > TRAIN_MOVE_TIME
+}
+
+func (self* World) UpdateTrains() {
+	var ix = 0
+	for ix < len(self.Trains) {
+		var train = self.Trains[ix]
+
+		var head = train.Parts[0]
+		var new_head = head.MoveDirection(train.HeadDirection)
+		var head_piece = self.GetAt(new_head)
+		if head_piece == nil {
+			// Train died
+			self.Trains = slices.Delete(self.Trains, ix, ix + 1)
+			ix--;
+		} else {
+			if head_piece.Connections[train.HeadDirection].IsConnected {
+				train.MoveTrain(train.HeadDirection)
 			} else {
-				if head_piece.Connections[train.HeadDirection].IsConnected {
-					train.MoveTrain(train.HeadDirection)
-				} else {
-					train.MoveTrain(head_piece.RandomConnected(train.HeadDirection))
-				}
+				train.MoveTrain(head_piece.RandomConnected(train.HeadDirection))
 			}
-			ix++
 		}
-		self.LastTrainMove = time.Now()
-		return true
+		ix++
 	}
-	return false
+	self.LastTrainMove = time.Now()
 }
 
 func (self *World) GetAt(position Vec2) *Piece {

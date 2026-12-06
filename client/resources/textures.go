@@ -16,11 +16,6 @@ const (
 	RAIL_3WAY
 	RAIL_4WAY
 
-	BASE_BLUE
-	BASE_GREEN
-	BASE_RED
-	BASE_YELLOW
-
 	TILE1
 	TILE2
 	TILE3
@@ -36,26 +31,33 @@ const (
 	BLUE_TRAIN_H
 	BLUE_WAGON_V
 	BLUE_WAGON_H
+	BLUE_BASE
 
 	RED_TRAIN_V
 	RED_TRAIN_H
 	RED_WAGON_V
 	RED_WAGON_H
+	RED_BASE
 
 	YELLOW_TRAIN_V
 	YELLOW_TRAIN_H
 	YELLOW_WAGON_V
 	YELLOW_WAGON_H
+	YELLOW_BASE
 
 	GREEN_TRAIN_V
 	GREEN_TRAIN_H
 	GREEN_WAGON_V
 	GREEN_WAGON_H
+	GREEN_BASE
+
+	EMPTY_BASE
 )
 
 var textures = map[TextureId]rl.Texture2D{}
 
 var tiles = map[uint32]rl.RenderTexture2D{}
+var bases = map[models.PlayerColor]rl.RenderTexture2D{}
 
 const TILESIZE = 40
 const TRAIN_MOVE_TIME = time.Millisecond * 3600
@@ -65,11 +67,6 @@ func LoadTextures() {
 	textures[RAIL_2WAY] = rl.LoadTexture("assets/rail/2way.png")
 	textures[RAIL_3WAY] = rl.LoadTexture("assets/rail/3way.png")
 	textures[RAIL_4WAY] = rl.LoadTexture("assets/rail/4way.png")
-
-	textures[BASE_BLUE] = rl.LoadTexture("assets/rail/baseBlue.png")
-	textures[BASE_GREEN] = rl.LoadTexture("assets/rail/baseGreen.png")
-	textures[BASE_RED] = rl.LoadTexture("assets/rail/baseRed.png")
-	textures[BASE_YELLOW] = rl.LoadTexture("assets/rail/baseYellow.png")
 
 	textures[TILE1] = rl.LoadTexture("assets/tiles/tile.png")
 	textures[TILE2] = rl.LoadTexture("assets/tiles/tile1.png")
@@ -86,21 +83,27 @@ func LoadTextures() {
 	textures[BLUE_TRAIN_H] = rl.LoadTexture("assets/BLUE/blueTrainCooler.png")
 	textures[BLUE_WAGON_V] = rl.LoadTexture("assets/BLUE/blueWagon.png")
 	textures[BLUE_WAGON_H] = rl.LoadTexture("assets/BLUE/blueWagonCooler.png")
+	textures[BLUE_BASE] = rl.LoadTexture("assets/rail/baseBlue.png")
 
 	textures[GREEN_TRAIN_V] = rl.LoadTexture("assets/GREEN/greenTrain.png")
 	textures[GREEN_TRAIN_H] = rl.LoadTexture("assets/GREEN/greenTrainCooler.png")
 	textures[GREEN_WAGON_V] = rl.LoadTexture("assets/GREEN/greenWagon.png")
 	textures[GREEN_WAGON_H] = rl.LoadTexture("assets/GREEN/greenWagonCooler.png")
+	textures[GREEN_BASE] = rl.LoadTexture("assets/rail/baseGreen.png")
 
 	textures[RED_TRAIN_V] = rl.LoadTexture("assets/RED/redTrain.png")
 	textures[RED_TRAIN_H] = rl.LoadTexture("assets/RED/redTrainCooler.png")
 	textures[RED_WAGON_V] = rl.LoadTexture("assets/RED/redWagon.png")
 	textures[RED_WAGON_H] = rl.LoadTexture("assets/RED/redWagonCooler.png")
+	textures[RED_BASE] = rl.LoadTexture("assets/rail/baseRed.png")
 
 	textures[YELLOW_TRAIN_V] = rl.LoadTexture("assets/YELLOW/yellowTrain.png")
 	textures[YELLOW_TRAIN_H] = rl.LoadTexture("assets/YELLOW/yellowTrainCooler.png")
 	textures[YELLOW_WAGON_V] = rl.LoadTexture("assets/YELLOW/yellowWagon.png")
 	textures[YELLOW_WAGON_H] = rl.LoadTexture("assets/YELLOW/yellowWagonCooler.png")
+	textures[YELLOW_BASE] = rl.LoadTexture("assets/rail/baseYellow.png")
+
+	textures[EMPTY_BASE] = rl.LoadTexture("assets/baseEmpty.png")
 
 	var pin_plus = textures[PIN_PLUS]
 	var pin_minus = textures[PIN_MINUS]
@@ -197,6 +200,54 @@ func LoadTextures() {
 			rl.EndTextureMode()
 			tiles[uint32(bits) + 0x1000 * uint32(id)] = target
 		}
+	}
+
+	for _, color := range []models.PlayerColor{models.RED, models.BLUE, 
+							models.GREEN, models.YELLOW, models.NONE} {
+		var id TextureId
+		if color == models.RED { id = RED_BASE } else 
+		if color == models.BLUE { id = BLUE_BASE } else 
+		if color == models.GREEN { id = GREEN_BASE } else 
+		if color == models.YELLOW { id = YELLOW_BASE } else { id = EMPTY_BASE }
+		var tile = textures[id]
+
+		var target = rl.LoadRenderTexture(TILESIZE + 32, TILESIZE + 32)
+		rl.BeginTextureMode(target)
+		rl.ClearBackground(rl.Color{R: 0, G: 0, B: 0, A: 0})
+
+		rl.DrawTexturePro(tile,
+			rl.NewRectangle(16, 16, float32(tile.Width) - 32, float32(tile.Height) - 32),
+			rl.NewRectangle(16, 16, TILESIZE, TILESIZE),
+			rl.NewVector2(0.0, 0.0),
+			0.0, rl.White,
+		)
+		rl.DrawTexturePro(pin_plus,
+			rl.NewRectangle(28, 28, 8, 6),
+			rl.NewRectangle(16 + TILESIZE / 2 - 4, 10, 8, 6),
+			rl.NewVector2(0.0, 0.0),
+			0.0, rl.White,
+		)
+		rl.DrawTexturePro(pin_plus,
+			rl.NewRectangle(28, 28, 8, 6),
+			rl.NewRectangle(16 + TILESIZE + 6, 16 + TILESIZE / 2 - 4, 8, 6),
+			rl.NewVector2(0, 0),
+			90.0, rl.White,
+		)
+		rl.DrawTexturePro(pin_plus,
+			rl.NewRectangle(28, 28, 8, 6),
+			rl.NewRectangle(16 + TILESIZE / 2 + 4, 16 + TILESIZE + 6, 8, 6),
+			rl.NewVector2(0, 0),
+			180.0, rl.White,
+		)
+		rl.DrawTexturePro(pin_plus,
+			rl.NewRectangle(28, 28, 8, 6),
+			rl.NewRectangle(16 - 6, 16 + TILESIZE / 2 + 4, 8, 6),
+			rl.NewVector2(0, 0),
+			270.0, rl.White,
+		)
+
+		rl.EndTextureMode()
+		bases[color] = target
 	}
 }
 
@@ -381,61 +432,52 @@ func RenderBackground() {
 	)
 }
 
-type trainColor uint8
-
-const (
-	RED trainColor = iota
-	GREEN
-	YELLOW
-	BLUE
-)
-
-func trainTex(ix int, dir models.Direction, color trainColor) rl.Texture2D {
+func trainTex(ix int, dir models.Direction, color models.PlayerColor) rl.Texture2D {
 	if ix == 0 {
 		if dir == models.NORTH || dir == models.SOUTH {
 			switch color {
-			case RED:
+			case models.RED:
 				return textures[RED_TRAIN_V]
-			case YELLOW:
+			case models.YELLOW:
 				return textures[YELLOW_TRAIN_V]
-			case GREEN:
+			case models.GREEN:
 				return textures[GREEN_TRAIN_V]
-			case BLUE:
+			case models.BLUE:
 				return textures[BLUE_TRAIN_V]
 			}
 		} else {
 			switch color {
-			case RED:
+			case models.RED:
 				return textures[RED_TRAIN_H]
-			case YELLOW:
+			case models.YELLOW:
 				return textures[YELLOW_TRAIN_H]
-			case GREEN:
+			case models.GREEN:
 				return textures[GREEN_TRAIN_H]
-			case BLUE:
+			case models.BLUE:
 				return textures[BLUE_TRAIN_H]
 			}
 		}
 	} else {
 		if dir == models.NORTH || dir == models.SOUTH {
 			switch color {
-			case RED:
+			case models.RED:
 				return textures[RED_WAGON_V]
-			case YELLOW:
+			case models.YELLOW:
 				return textures[YELLOW_WAGON_V]
-			case GREEN:
+			case models.GREEN:
 				return textures[GREEN_WAGON_V]
-			case BLUE:
+			case models.BLUE:
 				return textures[BLUE_WAGON_V]
 			}
 		} else {
 			switch color {
-			case RED:
+			case models.RED:
 				return textures[RED_WAGON_H]
-			case YELLOW:
+			case models.YELLOW:
 				return textures[YELLOW_WAGON_H]
-			case GREEN:
+			case models.GREEN:
 				return textures[GREEN_WAGON_H]
-			case BLUE:
+			case models.BLUE:
 				return textures[BLUE_WAGON_H]
 			}
 		}
@@ -443,7 +485,7 @@ func trainTex(ix int, dir models.Direction, color trainColor) rl.Texture2D {
 	panic("Bad")
 }
 
-func RenderTrain(train *models.Train, stamp time.Time) {
+func RenderTrain(train *models.Train, stamp time.Time, color models.PlayerColor) {
 	var from = func(ix int) models.Direction {
 		if ix == len(train.Parts) - 1 {
 			return train.TailDirection
@@ -463,7 +505,7 @@ func RenderTrain(train *models.Train, stamp time.Time) {
 					   1.0)
 		for ix, part := range(train.Parts) {
 			var dir = to(ix)
-			var tex = trainTex(ix, dir, BLUE)
+			var tex = trainTex(ix, dir, color)
 			switch dir {
 			case models.NORTH:
 				rl.DrawTexturePro(tex,
@@ -515,7 +557,7 @@ func RenderTrain(train *models.Train, stamp time.Time) {
 		var traveled = passed.Seconds() / (TRAIN_MOVE_TIME / 2).Seconds()
 		for ix, part := range(train.Parts) {
 			var dir = from(ix)
-			var tex = trainTex(ix, dir, BLUE)
+			var tex = trainTex(ix, dir, color)
 			switch dir {
 			case models.NORTH:
 				rl.DrawTexturePro(tex,
@@ -564,4 +606,15 @@ func RenderTrain(train *models.Train, stamp time.Time) {
 			}
 		}
 	}
+}
+
+func RenderBase(x, y float32, color models.PlayerColor) {
+	var tile = bases[color].Texture
+	rl.DrawTexturePro(tile,
+		rl.NewRectangle(0, 0, float32(tile.Width), -float32(tile.Height)),
+		rl.NewRectangle(x * TILESIZE - 16, y * TILESIZE - 16,
+						float32(tile.Width), float32(tile.Height)),
+		rl.NewVector2(0.0, 0.0),
+		0.0, rl.White,
+	)
 }

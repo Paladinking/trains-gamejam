@@ -16,6 +16,7 @@ import (
 
 type UserConnection struct {
 	Username string
+	Color models.PlayerColor
 	// The connection to the ws
 	Connection *websocket.Conn
 	// used to kill the listener
@@ -57,9 +58,11 @@ func (self *UserConnection) add_listener(ctx context.Context, EventConsumer Even
 	}()
 }
 
-func (self *UserConnection) send_world_state(world *models.World) error {
+func (self *UserConnection) send_world_state(
+	world *models.World, colors map[string]models.PlayerColor,
+) error {
 	var view = world.ToView()
-	var data = models.NewWorldSyncEvent(view)
+	var data = models.NewWorldSyncEvent(view, colors)
 
 	var serialized, err = json.Marshal(data)
 	if err != nil {
@@ -127,10 +130,14 @@ func (self *Lobby) AddPlayer(conn *websocket.Conn) {
 	var username = self.generate_username()
 
 	var ctx, cancel = context.WithCancel(context.Background())
+
+	var color = models.PlayerColor(len(self.Players))
+
 	var connection = UserConnection {
 		Username: username,
 		Connection: conn,
 		CancelFunc: cancel,
+		Color: color,
 	}
 	connection.add_listener(ctx, self, func() {
 		delete(self.Players, username)
@@ -141,11 +148,17 @@ func (self *Lobby) AddPlayer(conn *websocket.Conn) {
 		slog.String("player", username))
 
 	self.Players[username] = connection
-	if  err := connection.send_world_state(self.World); err != nil {
+
+	var colors  = map[string]models.PlayerColor{}
+
+	for _, player := range self.Players {
+		colors[player.Username] = player.Color
+	}
+
+	if  err := connection.send_world_state(self.World, colors); err != nil {
 		slog.Error("Error sending world state", slog.String("Error", err.Error()))
 	}
-	connection.send_world_state(self.World)
-	self.StreamEvent(models.NewConnectEvent(username))
+	self.StreamEvent(models.NewConnectEvent(username, color))
 }
 
 func (self *Lobby) End() {
@@ -155,6 +168,7 @@ func (self *Lobby) End() {
 		player.Disconnect()
 		delete(self.Players, player.Username)
 	}
+	delete(lobbies, self.Id)
 }
 
 func (self *Lobby) HandlePlaceRequest(sender string, req *models.PlaceEvent) {

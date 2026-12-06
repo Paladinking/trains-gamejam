@@ -50,9 +50,12 @@ func CreateLobby(name string) *Lobby {
 		con.IsConnected = true
 		piece.Connections[key] = con
 	}
-	lobby.World.PlacedPieces[models.Vec2{X: 16, Y: 16}] = piece
 
-	lobby.World.Trains = append(lobby.World.Trains, models.NewTrain(models.Vec2{X: 16, Y: 16}, models.SOUTH, 3, "none"))
+
+	lobby.World.AddBase(models.Vec2{X: 8, Y: 8}, "")
+	lobby.World.AddBase(models.Vec2{X: 16, Y: 8}, "")
+	lobby.World.AddBase(models.Vec2{X: 16, Y: 16}, "")
+	lobby.World.AddBase(models.Vec2{X: 8, Y: 16}, "")
 
 	go func() {
 		for len(lobby.Players) == 0 {
@@ -61,11 +64,73 @@ func CreateLobby(name string) *Lobby {
 		slog.Info("Players connected")
 
 		for len(lobby.Players) > 0 {
-			if lobby.World.UpdateTrains() {
+			if lobby.World.ShouldUpdateTrains() {
+				var has_train = map[string]bool{}
+				for _, p := range lobby.Players {
+					has_train[p.Username] = false
+					for _, train := range lobby.World.Trains {
+						if train.Player == p.Username {
+							has_train[train.Player] = true
+							break
+						}
+					}
+				}
+
+				lobby.World.UpdateTrains()
 				slog.Info("Moving trains")
-				var evt = models.NewTrainEvent(lobby.World.Trains)
+
+				var new_bases = []*models.ClaimedBase{}
+
+				for _, train := range lobby.World.Trains {
+					base, exist := lobby.World.Bases[train.Parts[0]]
+					if !exist {
+						continue
+					}
+					if base.Player != train.Player {
+						base.Player = train.Player
+						new_bases = append(new_bases, &models.ClaimedBase{
+							Player: base.Player, Position: train.Parts[0],
+						})
+						slog.Info("Claiming base for", slog.String("player", base.Player))
+					}
+				}
+
+				for p, has_train := range has_train {
+					if has_train {
+						continue
+					}
+					for pos, base := range lobby.World.Bases {
+						if base.Player != p {
+							continue
+						}
+						slog.Info("Respawning train for", slog.String("player", base.Player))
+						has_train = true
+						var train = models.NewTrain(pos, models.EAST, 3, p)
+						lobby.World.Trains = append(lobby.World.Trains, train)
+						break
+					}
+					if has_train {
+						continue
+					}
+					for pos, base := range lobby.World.Bases {
+						if base.Player != "" {
+							continue
+						}
+						new_bases = append(new_bases, &models.ClaimedBase{
+							Player: p, Position: pos,
+						})
+						base.Player = p
+						slog.Info("Claiming base for", slog.String("player", base.Player))
+						var train = models.NewTrain(pos, models.EAST, 3, p)
+						lobby.World.Trains = append(lobby.World.Trains, train)
+						break
+					}
+				}
+
+				var evt = models.NewTrainEvent(lobby.World.Trains, new_bases)
 				lobby.StreamEvent(evt)
 			}
+
 			time.Sleep(time.Millisecond * 10)
 		}
 		slog.Info("Closing empty lobby", slog.String("Name", name))
