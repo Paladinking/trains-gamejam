@@ -38,7 +38,7 @@ type MainMenu struct {
 	scroll_acc float32
 }
 
-func draw_labeled_btn(target *rl.Rectangle, label string, font_size float32) {
+func draw_labeled_btn(target *rl.Rectangle, is_pressed bool, label string, font_size float32) {
 	var len = rl.MeasureTextEx(resources.MainFont, label, font_size, 0)
 	target.X -= 10
 	target.Y -= 10
@@ -48,34 +48,41 @@ func draw_labeled_btn(target *rl.Rectangle, label string, font_size float32) {
 	var x_offset = int32(target.X) + int32((target.Width - len.X) / 2)
 	var y_offset = target.Y + ((target.Height- len.Y) / 2) - 10
 
-	resources.RenderButtonBackground(*target, false)
+	if is_pressed {
+		y_offset += 10
+	}
+
+	resources.RenderButtonBackground(*target, is_pressed)
 	rl.DrawTextEx(resources.MainFont, label, rl.Vector2{
 		X: float32(x_offset),
 		Y: float32(y_offset),
 	}, font_size, 0, text_color)
 }
 
-func draw_refresh_button(target *rl.Rectangle) {
-	draw_labeled_btn(target, "Refresh", 20)
+func draw_refresh_button(target *rl.Rectangle, pressed bool) {
+	draw_labeled_btn(target, pressed, "Refresh", 20)
 }
 
-func draw_new_game_btn(target *rl.Rectangle) {
-	draw_labeled_btn(target, "New lobby", 30)
+func draw_new_game_btn(target *rl.Rectangle, pressed bool) {
+	draw_labeled_btn(target, pressed, "New lobby", 30)
 }
 
-func get_lobby_btn_draw_func(view *models.LobbyView) func(*rl.Rectangle) {
+func get_lobby_btn_draw_func(view *models.LobbyView) func(*rl.Rectangle, bool) {
 	var players_str = fmt.Sprintf("%d/4 players", view.PlayerCount)
-	return func(target *rl.Rectangle) {
+	return func(target *rl.Rectangle, is_pressed bool) {
 		var title_name_size = rl.MeasureTextEx(resources.MainFont, view.Name, 30, 0)
 		target.X += 30
 		target.Y += 10
 		target.Width -= 100
 		target.Height -= 20
 		var y_offset = target.Y + ((target.Height- title_name_size.Y) / 3)
+		if is_pressed {
+			y_offset += 10
+		}
 
 		var x_offset = 40
 
-		resources.RenderButtonBackground(*target, false)
+		resources.RenderButtonBackground(*target, is_pressed)
 		rl.DrawTextEx(resources.MainFont, view.Name, rl.Vector2 {
 			X: target.X + float32(x_offset),
 			Y: float32(y_offset) - 10,

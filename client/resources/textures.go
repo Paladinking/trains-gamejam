@@ -580,6 +580,9 @@ func RenderTrain(train *models.Train, stamp time.Time) {
 
 func RenderButtonBackground(target rl.Rectangle, isPressed bool) {
 	var tex = textures[LARGE_BTN_BACKGROUND]
+	if isPressed {
+		tex = textures[LARGE_BTN_BACKGROUND_PRESSED]
+	}
 	rl.DrawTexturePro(tex,
 	    // magic numbers are offsets bc btn texture is weird
 		rl.NewRectangle(

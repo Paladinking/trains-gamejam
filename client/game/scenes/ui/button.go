@@ -10,10 +10,12 @@ type Button struct {
 	Location rl.Rectangle
 	IsPressed bool
 	OnClick func()
-	DrawFunc func(*rl.Rectangle)
+	DrawFunc func(*rl.Rectangle, bool)
 }
 
 func (self *Button) Update() {
+	self.IsPressed = false
+
 	if rl.IsMouseButtonReleased(rl.MouseButtonLeft) {
 		fmt.Println(rl.GetMousePosition())
 		fmt.Println(self.Location)
@@ -30,5 +32,5 @@ func (self *Button) Update() {
 
 func (self *Button) Draw(rec rl.Rectangle) {
 	self.Location = rec
-	self.DrawFunc(&rec)
+	self.DrawFunc(&rec, self.IsPressed)
 }

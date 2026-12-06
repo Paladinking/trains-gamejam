@@ -15,7 +15,6 @@ const TILESIZE = 40
 const PIECE_PLACE_COOLDOWN = time.Millisecond * 1500
 const HAND_PIECE_COUNT = 6
 
-
 const TRAIN_MOVE_TIME = time.Millisecond * 3600
 
 type GameScene struct {
