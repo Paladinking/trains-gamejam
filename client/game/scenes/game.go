@@ -13,6 +13,7 @@ import (
 
 const TILESIZE = 40
 const PIECE_PLACE_COOLDOWN = time.Millisecond * 1500
+const PIECE_RANDOM_COOLDOWN = time.Millisecond * 1200
 const HAND_PIECE_COUNT = 6
 const TRAIN_MOVE_TIME = time.Millisecond * 1000
 
@@ -25,6 +26,7 @@ type GameScene struct {
 	held_pieces [HAND_PIECE_COUNT]*models.Piece
 	dragged_piece *models.Piece
 	last_place time.Time
+	last_random time.Time
 
 	conn *connection.ServerConnection
 }
@@ -54,6 +56,7 @@ func NewGameScene(parent *game.Game, conn *connection.ServerConnection) *GameSce
 			models.RandomPiece(), models.RandomPiece(), 
 		},
 		last_place: time.Now(),
+		last_random: time.Now(),
 		dragged_piece: nil,
 		conn: conn,
 	}
@@ -79,6 +82,10 @@ func (self* GameScene) getClickedPiece() clickedPiece {
 
 func (self *GameScene) is_on_cooldown() bool {
 	return self.last_place.Add(PIECE_PLACE_COOLDOWN).After(time.Now())
+}
+
+func (self *GameScene) is_random_cooldown() bool {
+	return self.last_random.Add(PIECE_RANDOM_COOLDOWN).After(time.Now())
 }
 
 func (self *GameScene) Update() {
@@ -169,11 +176,11 @@ func (self *GameScene) Update() {
 		self.dragged_piece == nil) {
 		self.dragged_piece = self.getClickedPiece().piece
 	} else if (rl.IsMouseButtonPressed(rl.MouseButtonRight) &&
-			   self.dragged_piece == nil) && !self.is_on_cooldown() {
+			   self.dragged_piece == nil) && !self.is_random_cooldown() {
 		var clicked = self.getClickedPiece()
 		if (clicked.piece != nil) {
 			self.held_pieces[clicked.ix] = models.RandomPiece()
-			self.last_place = time.Now()
+			self.last_random = time.Now()
 		}
 	}
 }
@@ -240,6 +247,12 @@ func (self *GameScene) Draw() {
 	if cooldown > 0 {
 		var w = int32((cooldown.Seconds() / PIECE_PLACE_COOLDOWN.Seconds()) * 100.0)
 		rl.DrawRectangle(10, 10, w, 60, rl.Yellow)
+	}
+
+	cooldown = PIECE_RANDOM_COOLDOWN - time.Since(self.last_random)
+	if cooldown > 0 {
+		var w = int32((cooldown.Seconds() / PIECE_PLACE_COOLDOWN.Seconds()) * 100.0)
+		rl.DrawRectangle(10, 900, w, 60, rl.Orange)
 	}
 }
 

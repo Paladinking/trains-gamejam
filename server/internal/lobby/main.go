@@ -72,10 +72,10 @@ func CreateLobby(name string) *Lobby {
 	}
 
 
-	lobby.World.AddBase(models.Vec2{X: 8, Y: 8}, "")
-	lobby.World.AddBase(models.Vec2{X: 16, Y: 8}, "")
-	lobby.World.AddBase(models.Vec2{X: 16, Y: 16}, "")
-	lobby.World.AddBase(models.Vec2{X: 8, Y: 16}, "")
+	lobby.World.AddBase(models.Vec2{X: 7, Y: 7}, "")
+	lobby.World.AddBase(models.Vec2{X: 18, Y: 7}, "")
+	lobby.World.AddBase(models.Vec2{X: 18, Y: 18}, "")
+	lobby.World.AddBase(models.Vec2{X: 7, Y: 18}, "")
 
 	go func() {
 		for len(lobby.Players) == 0 {
