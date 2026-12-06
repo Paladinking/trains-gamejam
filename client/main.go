@@ -14,6 +14,7 @@ func main() {
 
 	resources.LoadTextures()
 	resources.LoadSounds()
+	resources.LoadFonts()
 
 	var game = game.NewGame(&game.GameState {
 		Api_URL: "http://localhost:1337",

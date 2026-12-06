@@ -37,7 +37,13 @@ func NewGameScene(parent *game.Game, conn *connection.ServerConnection) *GameSce
 		v.IsConnected = true
 		piece.Connections[d] = v
 	}
+
 	resources.PlaySound(resources.LOBBY_JOIN)
+	// world.PlacedPieces[models.Vec2{X: 16, Y: 16}] = piece
+
+	var trains = []*models.Train{}
+	trains = append(trains, models.NewTrain(models.Vec2{X: 16, Y: 16},
+										    models.SOUTH, 3, "Player1"))
 
 	return &GameScene {
 		game: parent,

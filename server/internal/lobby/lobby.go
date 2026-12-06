@@ -29,19 +29,19 @@ func (self *UserConnection) Disconnect() {
 	self.Connection.CloseNow()
 }
 
-func (self *UserConnection) add_listener(ctx context.Context, EventConsumer EventConsumer) {
+func (self *UserConnection) add_listener(ctx context.Context, EventConsumer EventConsumer, on_disconnect func()) {
 	go func() {
 		for {
 			var msg_type, body, err = self.Connection.Read(ctx)
 
 			if err != nil {
 				if errors.Is(err, context.Canceled) {
-					slog.Info("The connection closed gracefully")
+					slog.Info("The user connection closed gracefully")
 				} else {
-					slog.Error("The connection was aborted", 
+					slog.Error("The user connection was aborted", 
 						slog.String("error", err.Error()))
 				}
-				return
+				break
 			}
 
 			if msg_type != websocket.MessageText {
@@ -51,6 +51,9 @@ func (self *UserConnection) add_listener(ctx context.Context, EventConsumer Even
 
 			handle_connection(self.Username, body, EventConsumer)
 		}
+
+		self.Disconnect()
+		on_disconnect()
 	}()
 }
 
@@ -97,6 +100,10 @@ func (self *Lobby) StreamEvent[T any](event T) error {
 		if err := conn.Write(context.Background(), websocket.MessageText, serialized); err != nil {
 			slog.Warn("failed to write the message to the ws",
 				slog.String("error", err.Error()))
+			defer func() {
+				player.Disconnect()
+				delete(self.Players, player.Username)
+			}()
 			continue
 		}
 	}
@@ -125,7 +132,9 @@ func (self *Lobby) AddPlayer(conn *websocket.Conn) {
 		Connection: conn,
 		CancelFunc: cancel,
 	}
-	connection.add_listener(ctx, self)
+	connection.add_listener(ctx, self, func() {
+		delete(self.Players, username)
+	})
 
 	slog.Info("Adding a player to the lobby", 
 		slog.String("lobby", self.Name),
@@ -135,6 +144,7 @@ func (self *Lobby) AddPlayer(conn *websocket.Conn) {
 	if  err := connection.send_world_state(self.World); err != nil {
 		slog.Error("Error sending world state", slog.String("Error", err.Error()))
 	}
+	connection.send_world_state(self.World)
 	self.StreamEvent(models.NewConnectEvent(username))
 }
 
