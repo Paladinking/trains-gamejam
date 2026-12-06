@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"trains-server/internal/lobby"
+	"trains-server/internal/middleware"
 
 	"github.com/coder/websocket"
 )
@@ -23,10 +24,10 @@ func getLobbyConnection(lobbyId string) *LobbyConnection {
 }
 
 func RegisterEndpoints() {
-	http.HandleFunc("GET /lobbies", getLobbies)
-	http.HandleFunc("GET /lobbies/new", createLobby)
-	http.HandleFunc("GET /lobbies/connect/{id}", getLobbyConnString)
-	http.HandleFunc("GET /lobbies/join/{id}", joinLobby)
+	http.Handle("GET /lobbies", middleware.Default.Apply(getLobbies))
+	http.Handle("GET /lobbies/new", middleware.Default.Apply(createLobby))
+	http.Handle("GET /lobbies/connect/{id}", middleware.Default.Apply(getLobbyConnString))
+	http.Handle("GET /lobbies/join/{id}", middleware.Default.Apply(joinLobby))
 }
 
 func getLobbies(w http.ResponseWriter, r *http.Request) {
@@ -77,7 +78,9 @@ func joinLobby(w http.ResponseWriter, r *http.Request) {
 }
 
 func joinLobbyWebsocket(w http.ResponseWriter, r *http.Request, lobby *lobby.Lobby) {
-	conn, err := websocket.Accept(w, r, nil)
+	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{
+		OriginPatterns: []string{"*"},
+	})
 	if err != nil {
 		http.Error(w, "Failed to upgrade to websocket", http.StatusInternalServerError)
 		return
