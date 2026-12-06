@@ -7,11 +7,10 @@ import (
 	"net/http"
 	"trains-server/internal/lobby"
 	"trains-server/internal/middleware"
+	"trains-server/internal/state"
 
 	"github.com/coder/websocket"
 )
-
-const currentDomain = "localhost:1337"
 
 type LobbyConnection struct {
 	Websocket_url string `json:"ws_url"`
@@ -19,7 +18,7 @@ type LobbyConnection struct {
 
 func getLobbyConnection(lobbyId string) *LobbyConnection {
 	return &LobbyConnection{
-		Websocket_url: fmt.Sprintf("ws://%s/lobbies/join/%s", currentDomain, lobbyId),
+		Websocket_url: fmt.Sprintf("ws://%s/lobbies/join/%s", state.Current.ServerConfig.Address, lobbyId),
 	}
 }
 
