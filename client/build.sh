@@ -25,5 +25,5 @@ gzip -dc "$RL/libs/wasm/$MODULE.wasm.gz" > "$OUT/raylib.wasm"
 cp "$RL/libs/wasm/raylib-go.js" index.html "$OUT/"
 
 if [ -d resources ]; then
-  tar -czf "$OUT/resources.tar.gz" assets
+  tar -cf "$OUT/resources.tar" assets
 fi

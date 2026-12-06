@@ -29,7 +29,7 @@ call :gunzip "%RL%\libs\wasm\%MODULE%.wasm.gz" "%OUT%\raylib.wasm" || exit /b 1
 copy /y "%RL%\libs\wasm\raylib-go.js" "%OUT%" >nul
 copy /y index.html "%OUT%" >nul
 
-if exist assets tar -czf "%OUT%\resources.tar.gz" assets
+if exist assets tar -cf "%OUT%\resources.tar" assets
 exit /b 0
 
 :gunzip
