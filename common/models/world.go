@@ -3,6 +3,7 @@ package models
 import (
 	"fmt"
 	"math"
+	"time"
 )
 
 type Vec2 struct {
@@ -61,16 +62,80 @@ func (self *Vec2) MoveDirectionSafe(dir Direction) (Vec2, error) {
 	return Vec2{}, fmt.Errorf("unexpected direction")
 }
 
+const TRAIN_MOVE_TIME = time.Millisecond * 3600
+
 type World struct {
 	Size Vec2 `json:"size"`
 	PlacedPieces map[Vec2]*Piece `json:"placed_pieces"`
+	Trains []*Train `json:"trains"`
+
+	LastTrainMove time.Time `json:"-"`
+}
+
+type PlacedPiece struct {
+	Position Vec2 `json:"position"`
+	Piece *Piece `json:"piece"`
+}
+
+type WorldView struct {
+	Size Vec2 `json:"size"`
+	PlacedPieces []PlacedPiece `json:"placed_pieces"`
+	Trains []*Train `json:"trains"`
+}
+
+func (self* WorldView) ToWorld() *World {
+	var placed = map[Vec2]*Piece{}
+	for _, piece := range self.PlacedPieces {
+		placed[piece.Position] = piece.Piece
+	}
+	return &World {
+		Size: self.Size,
+		PlacedPieces: placed,
+		Trains: self.Trains,
+		LastTrainMove: time.Now(),
+	}
+}
+
+func (self* World) ToView() *WorldView {
+	var placed = []PlacedPiece{}
+	for pos, piece := range self.PlacedPieces {
+		placed = append(placed, PlacedPiece{Position: pos, Piece: piece})
+	}
+	return &WorldView {
+		Size: self.Size,
+		PlacedPieces: placed,
+		Trains: self.Trains,
+	}
 }
 
 func NewWorld(size Vec2) *World {
 	return &World {
 		Size: size,
 		PlacedPieces: make(map[Vec2]*Piece),
+		Trains: []*Train{},
+		LastTrainMove: time.Now(),
 	}
+}
+
+func (self* World) UpdateTrains() bool {
+	if (time.Since(self.LastTrainMove) > TRAIN_MOVE_TIME) {
+		for _, train := range self.Trains {
+			var head = train.Parts[0]
+			var new_head = head.MoveDirection(train.HeadDirection)
+			var head_piece = self.GetAt(new_head)
+			if head_piece == nil {
+				continue
+			}
+			if head_piece.Connections[train.HeadDirection].IsConnected {
+				train.MoveTrain(train.HeadDirection)
+			} else {
+				train.MoveTrain(head_piece.RandomConnected(train.HeadDirection))
+			}
+		}
+		self.LastTrainMove = time.Now()
+		return true
+	}
+	return false
 }
 
 func (self *World) GetAt(position Vec2) *Piece {

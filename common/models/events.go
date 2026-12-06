@@ -1,5 +1,18 @@
 package models
 
+
+type TrainEvent struct {
+	EventType string `json:"event_type"` // awlays "trains"
+	Trains []*Train `json:"trains"`
+}
+
+func NewTrainEvent(trains []*Train) *TrainEvent {
+	return &TrainEvent {
+		EventType: "trains",
+		Trains: trains,
+	}
+}
+
 type ConnectEvent struct {
 	EventType string `json:"event_type"` // always "connection"
 	Name string `json:"name"`
@@ -28,10 +41,10 @@ func NewPlaceRequest(location Vec2, piece *Piece) *PlaceEvent {
 
 type WorldSyncEvent struct {
 	EventType string `json:"event_type"` // alwaays "world_sync"
-	PlacedTiles *World `json:"placed_tiles"`
+	PlacedTiles *WorldView `json:"placed_tiles"`
 }
 
-func NewWorldSyncEvent(world *World) *WorldSyncEvent {
+func NewWorldSyncEvent(world *WorldView) *WorldSyncEvent {
 	return &WorldSyncEvent {
 		EventType: "world_sync",
 		PlacedTiles: world,

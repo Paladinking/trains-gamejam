@@ -27,10 +27,6 @@ type GameScene struct {
 	dragged_piece *models.Piece
 	last_place time.Time
 
-	trains []*models.Train
-
-	last_train_move time.Time
-
 	conn *connection.ServerConnection
 }
 
@@ -42,14 +38,6 @@ func NewGameScene(parent *game.Game, conn *connection.ServerConnection) *GameSce
 		v.IsConnected = true
 		piece.Connections[d] = v
 	}
-	world.PlacedPieces[models.Vec2{X: 16, Y: 16}] = piece
-
-	var trains = []*models.Train{}
-
-	trains = append(trains, models.NewTrain(models.Vec2{X: 16, Y: 16},
-										    models.SOUTH, 3, "Player1"))
-
-
 	resources.PlaySound(resources.LOBBY_JOIN)
 
 	return &GameScene {
@@ -62,8 +50,6 @@ func NewGameScene(parent *game.Game, conn *connection.ServerConnection) *GameSce
 		},
 		last_place: time.Now(),
 		dragged_piece: nil,
-		trains: trains,
-		last_train_move: time.Now(),
 		conn: conn,
 	}
 }
@@ -91,7 +77,11 @@ func (self *GameScene) Update() {
 
 	if (len(self.conn.WorldSync) > 0) {
 		self.world = self.conn.WorldSync[len(self.conn.WorldSync) - 1]
+		self.world.LastTrainMove = time.Now()
 	}
+	clear(self.conn.WorldSync)
+	self.conn.WorldSync = self.conn.WorldSync[:0]
+
 	for _, v := range self.conn.Messages {
 		// todo: handle
 		slog.Info("Server message", slog.String("msg", v))
@@ -109,6 +99,13 @@ func (self *GameScene) Update() {
 
 	clear(self.conn.PiecePlacements)
 	self.conn.PiecePlacements = self.conn.PiecePlacements[:0]
+
+	for _, v := range self.conn.TrainMovements {
+		self.world.Trains = v
+		self.world.LastTrainMove = time.Now()
+	}
+	clear(self.conn.TrainMovements)
+	self.conn.TrainMovements = self.conn.TrainMovements[:0]
 
 	self.conn.Mutex.Unlock()
 
@@ -155,23 +152,6 @@ func (self *GameScene) Update() {
 		var clicked = self.getClickedPiece()
 		if (clicked.piece != nil) {
 			self.held_pieces[clicked.ix] = models.RandomPiece()
-		}
-	}
-
-	if (time.Since(self.last_train_move) > TRAIN_MOVE_TIME) {
-		for _, train := range self.trains {
-			var head = train.Parts[0]
-			var new_head = head.MoveDirection(train.HeadDirection)
-			var head_piece = self.world.GetAt(new_head)
-			if head_piece == nil {
-				continue
-			}
-			if head_piece.Connections[train.HeadDirection].IsConnected {
-				train.MoveTrain(train.HeadDirection)
-			} else {
-				train.MoveTrain(head_piece.RandomConnected(train.HeadDirection))
-			}
-			self.last_train_move = time.Now()
 		}
 	}
 }
@@ -285,8 +265,8 @@ func (self *GameScene) Draw() {
 							  piece)
 	}
 
-	for _, train := range self.trains {
-		drawTrain(train, self.last_train_move)
+	for _, train := range self.world.Trains {
+		drawTrain(train, self.world.LastTrainMove)
 	}
 
 	var cooldown = PIECE_PLACE_COOLDOWN - time.Since(self.last_place)

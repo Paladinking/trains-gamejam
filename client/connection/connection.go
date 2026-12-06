@@ -23,6 +23,7 @@ var known_events = []string {
 	"connection",
 	"piece_placement",
 	"world_sync",
+	"trains",
 }
 
 type ServerConnection struct {
@@ -33,6 +34,8 @@ type ServerConnection struct {
 
 	// The events that need to be handled that frame
 	PiecePlacements []*PiecePlacementRequest
+
+	TrainMovements [][]*models.Train
 	
 	// The text messages the server sent
 	Messages []string
@@ -150,7 +153,15 @@ func (self *ServerConnection) Connect(path string) {
 						self.Mutex.Lock()
 						defer self.Mutex.Unlock()
 
-						self.WorldSync = append(self.WorldSync, wse.PlacedTiles)
+						self.WorldSync = append(self.WorldSync, 
+												wse.PlacedTiles.ToWorld())
+					})
+				case "trains":
+					slog.Info("Got a new train update")
+					handle_trains(body, func(evt *models.TrainEvent) {
+						self.Mutex.Lock()
+						defer self.Mutex.Unlock()
+						self.TrainMovements = append(self.TrainMovements, evt.Trains)
 					})
 			}
 		}
@@ -207,6 +218,18 @@ func handle_world_sync(data []byte, add_ev func(*models.WorldSyncEvent)) {
 
 	if err := json.Unmarshal(data, &parsed); err != nil {
 		slog.Warn("Failed to parse the world sync request",
+			slog.String("error", err.Error()))
+		return
+	}
+
+	add_ev(&parsed)
+}
+
+func handle_trains(data []byte, add_ev func(*models.TrainEvent)) {
+	var parsed = models.TrainEvent{}
+
+	if err := json.Unmarshal(data, &parsed); err != nil {
+		slog.Warn("Failed to parse the train update",
 			slog.String("error", err.Error()))
 		return
 	}

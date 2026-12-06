@@ -1,7 +1,9 @@
 package lobby
 
 import (
+	"log/slog"
 	"sync"
+	"time"
 	"trains-server/internal/utils"
 
 	"github.com/Paladinking/trains-gamejam/common/models"
@@ -43,20 +45,31 @@ func CreateLobby(name string) *Lobby {
 	}
 	lobbies[lobby.Id] = lobby
 
-	lobby.World.PlacedPieces[models.Vec2{X: 16, Y: 16}] = models.RandomPiece()
+	var piece = models.RandomPiece()
+	for key, con := range piece.Connections {
+		con.IsConnected = true
+		piece.Connections[key] = con
+	}
+	lobby.World.PlacedPieces[models.Vec2{X: 16, Y: 16}] = piece
 
-	// go func() {
-		// for range 5 {
-			// lobby.StreamEvent(models.NewConnectEvent("test"))
-			// slog.Info("tick", slog.String("lobby name", lobby.Name))
-			// time.Sleep(1 * time.Second)
-		// }
-	// }()
+	lobby.World.Trains = append(lobby.World.Trains, models.NewTrain(models.Vec2{X: 16, Y: 16}, models.WEST, 3, "none"))
 
-	// go func() {
-		// time.Sleep(3 * time.Second)
-		// lobby.End()
-	// }()
+	go func() {
+		for len(lobby.Players) == 0 {
+			time.Sleep(time.Millisecond * 10)
+		}
+		slog.Info("Players connected")
+
+		for len(lobby.Players) > 0 {
+			if lobby.World.UpdateTrains() {
+				slog.Info("Moving trains")
+				var evt = models.NewTrainEvent(lobby.World.Trains)
+				lobby.StreamEvent(evt)
+			}
+		}
+		slog.Info("Closing empty lobby", slog.String("Name", name))
+		lobby.End()
+	}()
 
 	return lobby
 }

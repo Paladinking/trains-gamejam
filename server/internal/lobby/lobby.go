@@ -55,7 +55,8 @@ func (self *UserConnection) add_listener(ctx context.Context, EventConsumer Even
 }
 
 func (self *UserConnection) send_world_state(world *models.World) error {
-	var data = models.NewWorldSyncEvent(world)
+	var view = world.ToView()
+	var data = models.NewWorldSyncEvent(view)
 
 	var serialized, err = json.Marshal(data)
 	if err != nil {
@@ -131,7 +132,9 @@ func (self *Lobby) AddPlayer(conn *websocket.Conn) {
 		slog.String("player", username))
 
 	self.Players[username] = connection
-	connection.send_world_state(self.World)
+	if  err := connection.send_world_state(self.World); err != nil {
+		slog.Error("Error sending world state", slog.String("Error", err.Error()))
+	}
 	self.StreamEvent(models.NewConnectEvent(username))
 }
 

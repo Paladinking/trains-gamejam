@@ -3,10 +3,10 @@ package models
 
 
 type Train struct {
-	Parts []Vec2
-	HeadDirection Direction
-	TailDirection Direction
-	Player string
+	Parts []Vec2 `json:"parts"`
+	HeadDirection Direction `json:"head"`
+	TailDirection Direction `json:"tail"`
+	Player string `json:"player"`
 }
 
 

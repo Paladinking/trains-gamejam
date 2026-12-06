@@ -2,8 +2,8 @@ package main
 
 import (
 	"github.com/Paladinking/trains-gamejam/client/game"
-	"github.com/Paladinking/trains-gamejam/client/resources"
 	"github.com/Paladinking/trains-gamejam/client/game/scenes"
+	"github.com/Paladinking/trains-gamejam/client/resources"
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
