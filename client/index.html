@@ -15,6 +15,11 @@ canvas { display: block; margin: auto; outline: none; }
 <script src="wasm_exec.js"></script>
 <script type="module">
 import { run } from './raylib-go.js';
+const canvas = document.getElementById("canvas");
+const refocus = () => { window.focus(); canvas.focus(); };
+canvas.addEventListener("mousedown", refocus);
+canvas.addEventListener("touchstart", refocus);
+window.addEventListener("load", refocus);
 
 run({ wasm: 'app.wasm', assets: 'resources.tar' });
 </script>
